@@ -553,3 +553,47 @@
     min-height: 0;
   }
 }
+
+/* ==========================================================================
+   Sidebar stays visible beside the note editor (2026-11-30)
+   The sidebar lives inside #view-dashboard, which is hidden whenever the
+   editor view is active — so opening a note removed all navigation and
+   switching to another note meant going back first. On desktop, while
+   the editor is active, reveal just the dashboard's sidebar as a fixed
+   left rail (its content area stays hidden) and shift the editor right
+   by the sidebar's width. The sidebar links are hash routes, so clicking
+   Notes / a label / a folder navigates exactly as it does normally.
+   Mobile is untouched: the sidebar there is a slide-over drawer.
+   ========================================================================== */
+@media (min-width: 901px) {
+  body:has(#view-editor.active) #view-dashboard {
+    display: block;
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 260px;
+    height: 100dvh;
+    z-index: 40;
+  }
+
+  body:has(#view-editor.active) #view-dashboard .dashboard-layout {
+    display: block;
+    min-height: 0;
+    height: 100%;
+  }
+
+  body:has(#view-editor.active) #view-dashboard .dashboard-content-area {
+    display: none;
+  }
+
+  /* The sidebar normally sticks below the 70px navbar; in the editor the
+     navbar is hidden, so the rail takes the full viewport height. */
+  body:has(#view-editor.active) .app-sidebar {
+    top: 0;
+    height: 100dvh;
+  }
+
+  body:has(#view-editor.active) #view-editor {
+    margin-left: 260px;
+  }
+}
