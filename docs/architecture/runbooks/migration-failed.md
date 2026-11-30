@@ -14,19 +14,19 @@
 
 1. **Check migration logs**
    ```bash
-   docker compose logs memo-manager | grep -A 20 -i migration
+   docker compose logs pocket-diary | grep -A 20 -i migration
    # Exact error: column exists? constraint? data type?
    ```
 
 2. **Check applied migrations**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT * FROM _drizzle_migrations ORDER BY created_at;"
    ```
 
 3. **Check current schema**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db .schema
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db .schema
    # Compare to backend/src/db/schema.ts
    ```
 
@@ -40,12 +40,12 @@
 **IMMEDIATE: Rollback to previous image**
 ```bash
 # If using tagged images
-docker compose pull memo-manager:previous-tag
-docker compose up -d memo-manager
+docker compose pull pocket-diary:previous-tag
+docker compose up -d pocket-diary
 
 # Or if using local build
 git checkout <last-known-good-commit>
-docker compose up -d --build memo-manager
+docker compose up -d --build pocket-diary
 ```
 
 **DO NOT:**
@@ -67,27 +67,27 @@ docker compose up -d --build memo-manager
 
 ```bash
 # 1. Stop app
-docker compose stop memo-manager
+docker compose stop pocket-diary
 
 # 2. Backup DB
-docker run --rm -v memo_manager_data:/data -v "$PWD":/out debian:bookworm-slim \
-  cp /data/memo_manager.db /out/pre-migration-fix.db
+docker run --rm -v pocket_diary_data:/data -v "$PWD":/out debian:bookworm-slim \
+  cp /data/pocket_diary.db /out/pre-migration-fix.db
 
 # 3. Manually apply fix (if simple)
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager.db "ALTER TABLE memos ADD COLUMN new_col TEXT DEFAULT '';"
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary.db "ALTER TABLE memos ADD COLUMN new_col TEXT DEFAULT '';"
 
 # 4. Mark migration as applied (if Drizzle thinks it's pending)
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager.db \
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary.db \
   "INSERT INTO _drizzle_migrations (id, name, created_at) VALUES ('<hash>', '<migration_name>', $(date +%s)000);"
 
 # 5. Verify schema matches code
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager.db .schema | diff - backend/src/db/schema.sql
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary.db .schema | diff - backend/src/db/schema.sql
 
 # 6. Restart
-docker compose up -d memo-manager
+docker compose up -d pocket-diary
 ```
 
 ## Escalation

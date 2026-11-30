@@ -7,7 +7,7 @@ set -euo pipefail
 
 BACKUP_DIR="${BACKUP_DIR:-/data/backups}"
 REMOTE_DEST="${REMOTE_BACKUP_DEST:-}" # e.g. s3://my-bucket/backups or user@remote:/path
-DB_PATH="${DATABASE_PATH:-/data/memo_manager.db}"
+DB_PATH="${DATABASE_PATH:-/data/pocket_diary.db}"
 
 usage() {
   echo "Usage: $0 [options]"
@@ -52,7 +52,7 @@ sync_backups() {
   fi
 
   local latest
-  latest=$(find "$BACKUP_DIR" -name "memo-manager-*.db" -type f | sort -r | head -n 1)
+  latest=$(find "$BACKUP_DIR" -name "pocket-diary-*.db" -type f | sort -r | head -n 1)
 
   if [ -z "$latest" ]; then
     echo "No snapshots found in $BACKUP_DIR" >&2

@@ -23,7 +23,7 @@
 
 ```bash
 # 1. Backup (automatic but verify)
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/pre-patch-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/pre-patch-$(date +%s).db"
 
 # 2. Pull new image
 docker compose pull
@@ -33,7 +33,7 @@ docker compose up -d
 
 # 4. Verify
 curl -f http://localhost:8080/health
-docker compose logs memo-manager | grep -E 'started|migration'
+docker compose logs pocket-diary | grep -E 'started|migration'
 ```
 
 **No manual steps needed.** Migrations run automatically on startup.
@@ -46,7 +46,7 @@ docker compose logs memo-manager | grep -E 'started|migration'
 ```bash
 # 1. Read CHANGELOG for new features/config
 # 2. Backup
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/pre-minor-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/pre-minor-$(date +%s).db"
 
 # 3. Check for new env vars in .env.example
 diff .env.example .env  # Add any new required vars
@@ -56,7 +56,7 @@ docker compose pull
 docker compose up -d
 
 # 5. Verify migrations
-docker compose logs memo-manager | grep -A5 -B5 migration
+docker compose logs pocket-diary | grep -A5 -B5 migration
 
 # 6. Test new features
 # - Try new functionality per CHANGELOG
@@ -96,7 +96,7 @@ docker compose logs memo-manager | grep -A5 -B5 migration
 #    (Update reverse proxy to show maintenance page)
 
 # 2. FINAL BACKUP
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/pre-2.0-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/pre-2.0-$(date +%s).db"
 # Also backup attachments
 tar -czf /tmp/attachments-pre-2.0.tgz /app/data/attachments
 
@@ -112,11 +112,11 @@ docker compose pull
 docker compose up -d
 
 # 5. RUN MIGRATIONS
-docker compose exec memo-manager npx drizzle-kit migrate
+docker compose exec pocket-diary npx drizzle-kit migrate
 
 # 6. VERIFY
 curl -f http://localhost:8080/health
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "PRAGMA integrity_check;"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db "PRAGMA integrity_check;"
 # For PostgreSQL: run verification queries
 
 # 7. SMOKE TESTS
@@ -137,8 +137,8 @@ docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "PRAGMA integ
 docker compose down
 
 # 2. Restore database
-docker run --rm -v memo_manager_data:/data -v /tmp:/backup debian:bookworm-slim \
-  sh -c "cp /backup/pre-2.0-*.db /data/memo_manager.db && rm -f /data/memo_manager.db-wal /data/memo_manager.db-shm"
+docker run --rm -v pocket_diary_data:/data -v /tmp:/backup debian:bookworm-slim \
+  sh -c "cp /backup/pre-2.0-*.db /data/pocket_diary.db && rm -f /data/pocket_diary.db-wal /data/pocket_diary.db-shm"
 
 # 3. Restore attachments
 tar -xzf /tmp/attachments-pre-2.0.tgz -C /app/data/

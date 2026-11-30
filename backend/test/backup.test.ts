@@ -105,7 +105,7 @@ describe('SQLite online backups', () => {
       });
 
       // Snapshot exists in BOTH locations and is a valid SQLite copy
-      const isSnapshot = (name: string) => /^memo-manager-.*\.db$/.test(name);
+      const isSnapshot = (name: string) => /^(?:pocket-diary|memo-manager)-.*\.db$/.test(name);
       const replicaFiles = (await fs.readdir(replicationDirectory)).filter(isSnapshot);
       expect(replicaFiles).toHaveLength(1);
       const replicaPath = path.join(replicationDirectory, path.basename(first));

@@ -8,13 +8,13 @@
 #   ./restore-drill.sh /path/to/backup.db # Test specific backup
 #   DRY_RUN=1 ./restore-drill.sh          # Validate without restoring
 #
-# Requires: docker, sqlite3, access to memo_manager_data volume
+# Requires: docker, sqlite3, access to pocket_diary_data volume
 # Runs as: root (needs docker access)
 
 set -euo pipefail
 
 # Configuration
-DATA_VOLUME="${DATA_VOLUME:-memo_manager_data}"
+DATA_VOLUME="${DATA_VOLUME:-pocket_diary_data}"
 BACKUP_DIR_IN_VOLUME="/app/data/backups"
 WORK_DIR="${WORK_DIR:-/tmp/pocket-diary-restore-drill-$$}"
 IMAGE="${DRILL_IMAGE:-debian:bookworm-slim}"
@@ -89,8 +89,8 @@ else
     -v "${DATA_VOLUME}-drill:/data" \
     "${IMAGE}" \
     sh -c "
-      cp '${BACKUP_PATH}' /data/memo_manager.db &&
-      rm -f /data/memo_manager.db-wal /data/memo_manager.db-shm
+      cp '${BACKUP_PATH}' /data/pocket_diary.db &&
+      rm -f /data/pocket_diary.db-wal /data/pocket_diary.db-shm
     "
   ok "Backup restored"
 fi
@@ -101,7 +101,7 @@ log "Running integrity checks..."
 # 3a: PRAGMA integrity_check
 log "  → PRAGMA integrity_check..."
 INTEGRITY=$(docker run --rm -v "${DATA_VOLUME}-drill:/data" "${IMAGE}" \
-  sqlite3 /data/memo_manager.db "PRAGMA integrity_check;")
+  sqlite3 /data/pocket_diary.db "PRAGMA integrity_check;")
 if [[ "${INTEGRITY}" == "ok" ]]; then
   ok "Integrity check: OK"
 else
@@ -112,7 +112,7 @@ fi
 # 3b: PRAGMA foreign_key_check
 log "  → PRAGMA foreign_key_check..."
 FK_ERRORS=$(docker run --rm -v "${DATA_VOLUME}-drill:/data" "${IMAGE}" \
-  sqlite3 /data/memo_manager.db "PRAGMA foreign_key_check;")
+  sqlite3 /data/pocket_diary.db "PRAGMA foreign_key_check;")
 if [[ -z "${FK_ERRORS}" ]]; then
   ok "Foreign key check: OK"
 else
@@ -123,7 +123,7 @@ fi
 # 3c: Schema validation (compare to expected tables)
 log "  → Schema validation..."
 TABLES=$(docker run --rm -v "${DATA_VOLUME}-drill:/data" "${IMAGE}" \
-  sqlite3 /data/memo_manager.db ".tables")
+  sqlite3 /data/pocket_diary.db ".tables")
 REQUIRED_TABLES=(
   "users" "sessions" "workspaces" "workspace_members"
   "folders" "categories" "tags" "memos" "memo_tags"
@@ -142,11 +142,11 @@ done
 # 3d: Data sanity checks
 log "  → Data sanity checks..."
 USER_COUNT=$(docker run --rm -v "${DATA_VOLUME}-drill:/data" "${IMAGE}" \
-  sqlite3 /data/memo_manager.db "SELECT COUNT(*) FROM users;")
+  sqlite3 /data/pocket_diary.db "SELECT COUNT(*) FROM users;")
 MEMO_COUNT=$(docker run --rm -v "${DATA_VOLUME}-drill:/data" "${IMAGE}" \
-  sqlite3 /data/memo_manager.db "SELECT COUNT(*) FROM memos WHERE deleted_at IS NULL;")
+  sqlite3 /data/pocket_diary.db "SELECT COUNT(*) FROM memos WHERE deleted_at IS NULL;")
 WORKSPACE_COUNT=$(docker run --rm -v "${DATA_VOLUME}-drill:/data" "${IMAGE}" \
-  sqlite3 /data/memo_manager.db "SELECT COUNT(*) FROM workspaces;")
+  sqlite3 /data/pocket_diary.db "SELECT COUNT(*) FROM workspaces;")
 log "    Users: ${USER_COUNT}"
 log "    Active memos: ${MEMO_COUNT}"
 log "    Workspaces: ${WORKSPACE_COUNT}"
@@ -163,7 +163,7 @@ if [[ "${TEST_BOOT:-0}" == "1" ]]; then
     -e NODE_ENV=production \
     -e COOKIE_SECRET=drill-secret-do-not-use-in-production-32-chars-min \
     -e APP_URL=http://localhost:8080 \
-    -e DATABASE_PATH=/app/data/memo_manager.db \
+    -e DATABASE_PATH=/app/data/pocket_diary.db \
     -p 18080:8080 \
     ghcr.io/raushan2015/pocket-diary:latest 2>/dev/null || \
     docker run -d \
@@ -171,9 +171,9 @@ if [[ "${TEST_BOOT:-0}" == "1" ]]; then
     -e NODE_ENV=production \
     -e COOKIE_SECRET=drill-secret-do-not-use-in-production-32-chars-min \
     -e APP_URL=http://localhost:8080 \
-    -e DATABASE_PATH=/app/data/memo_manager.db \
+    -e DATABASE_PATH=/app/data/pocket_diary.db \
     -p 18080:8080 \
-    memo-manager:latest)
+    pocket-diary:latest)
 
   sleep 10
   if curl -sf http://localhost:18080/health >/dev/null; then

@@ -49,32 +49,32 @@ Operational runbooks for Pocket Diary alerts. Each runbook follows the format:
 ### Accessing the Container
 ```bash
 # Production
-docker exec -it memo-manager-app sh
+docker exec -it pocket-diary-app sh
 
 # Or via compose
-docker compose exec memo-manager sh
+docker compose exec pocket-diary sh
 ```
 
 ### Checking Logs
 ```bash
 # Follow logs
-docker compose logs -f memo-manager
+docker compose logs -f pocket-diary
 
 # Last 100 lines
-docker compose logs --tail=100 memo-manager
+docker compose logs --tail=100 pocket-diary
 
 # Filter by level
-docker compose logs memo-manager 2>&1 | grep -i error
+docker compose logs pocket-diary 2>&1 | grep -i error
 ```
 
 ### Database Access
 ```bash
 # SQLite CLI
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db
 
 # Or copy out for analysis
-docker run --rm -v memo_manager_data:/data -v "$PWD":/out debian:bookworm-slim \
-  cp /data/memo_manager.db /out/debug.db
+docker run --rm -v pocket_diary_data:/data -v "$PWD":/out debian:bookworm-slim \
+  cp /data/pocket_diary.db /out/debug.db
 ```
 
 ### Health Check
@@ -85,10 +85,10 @@ curl -f http://localhost:8080/health
 
 ### Manual Backup
 ```bash
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/manual-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/manual-$(date +%s).db"
 ```
 
 ### Restart Service
 ```bash
-docker compose restart memo-manager
+docker compose restart pocket-diary
 ```

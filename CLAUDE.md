@@ -21,7 +21,7 @@ docker compose up -d --build
 docker compose down
 
 # Logs
-docker compose logs -f memo-manager
+docker compose logs -f pocket-diary
 
 # Health check
 curl http://localhost:8080/health
@@ -102,7 +102,7 @@ AI Provider Overrides (non-production only):
 
 ## Database
 
-- SQLite at `/app/data/memo_manager.db` (Docker volume `memo_manager_data`)
+- SQLite at `/app/data/pocket_diary.db` (Docker volume `pocket_diary_data`)
 - Drizzle ORM with `better-sqlite3` driver
 - Migrations in `backend/src/db/migrate.ts` (idempotent, `PRAGMA user_version` gated)
 - WAL mode enabled for concurrency

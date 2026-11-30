@@ -898,3 +898,36 @@
   background: rgba(148, 163, 184, 0.12);
   white-space: nowrap;
 }
+
+/* Working indicator (2026-11-30): dots + live status label + elapsed
+   timer, shown from the moment a message is sent until the reply (or a
+   tool phase) completes — so assigning the AI a task never looks stuck. */
+.ai-working {
+  align-items: center;
+  gap: 8px;
+}
+.ai-working-dots {
+  display: inline-flex;
+  gap: 4px;
+  width: auto;
+  height: auto;
+  background: none;
+  animation: none;
+  opacity: 1;
+}
+.ai-typing .ai-working-label,
+.ai-typing .ai-working-elapsed {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  animation: none;
+  opacity: 1;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #6b7280);
+  white-space: nowrap;
+}
+.ai-typing .ai-working-elapsed {
+  color: var(--text-muted, #9ca3af);
+  font-variant-numeric: tabular-nums;
+}

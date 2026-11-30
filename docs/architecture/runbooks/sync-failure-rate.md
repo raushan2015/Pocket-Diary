@@ -14,13 +14,13 @@
 
 1. **Check backend sync errors**
    ```bash
-   docker compose logs memo-manager --since=1h | grep -E '(mobile|expo).* (409|500)'
+   docker compose logs pocket-diary --since=1h | grep -E '(mobile|expo).* (409|500)'
    # Group by error type
    ```
 
 2. **Check conflict rate**
    ```bash
-   docker compose logs memo-manager --since=1h | grep -c 'MemoConflictError'
+   docker compose logs pocket-diary --since=1h | grep -c 'MemoConflictError'
    # Compare to baseline
    ```
 

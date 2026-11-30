@@ -73,7 +73,7 @@ RUN HOME=/tmp/agy-install-home bash -c 'curl -fsSL https://antigravity.google/cl
 ENV NODE_ENV=production \
     PORT=8080 \
     BACKEND_PORT=3000 \
-    DATABASE_PATH=/app/data/memo_manager.db \
+    DATABASE_PATH=/app/data/pocket_diary.db \
     ATTACHMENTS_DIR=/app/data/attachments
 
 # Ensure persistent data directory exists (audit M-13: ATTACHMENTS_DIR must

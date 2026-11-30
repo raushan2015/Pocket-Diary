@@ -36,7 +36,7 @@ async function start() {
       host: config.host,
     });
     app.log.info(`Pocket Diary backend listening on ${address}`);
-    const databasePath = process.env.DATABASE_PATH ?? path.resolve(process.cwd(), 'data/memo_manager.db');
+    const databasePath = process.env.DATABASE_PATH ?? path.resolve(process.cwd(), 'data/pocket_diary.db');
     stopBackupScheduler = startBackupScheduler({
       sqlite: app.dbCtx.sqlite,
       databasePath,

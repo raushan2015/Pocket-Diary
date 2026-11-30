@@ -14,14 +14,14 @@
 
 1. **Confirm corruption**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "PRAGMA integrity_check;"
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db "PRAGMA integrity_check;"
    # Output: *** in database main ***
    # Multiple errors listed
    ```
 
 2. **Check WAL/SHM files**
    ```bash
-   ls -lh /app/data/memo_manager.db*
+   ls -lh /app/data/pocket_diary.db*
    # Large -wal file? Missing -shm?
    ```
 
@@ -34,10 +34,10 @@
 4. **Assess scope**
    ```bash
    # Count affected tables
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT name FROM sqlite_master WHERE type='table';" | while read t; do
      echo "=== $t ===";
-     docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "PRAGMA integrity_check($t);"
+     docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db "PRAGMA integrity_check($t);"
    done
    ```
 
@@ -45,7 +45,7 @@
 
 **IMMEDIATE: Stop writes**
 ```bash
-docker compose stop memo-manager
+docker compose stop pocket-diary
 # Prevent further corruption
 ```
 
@@ -59,35 +59,35 @@ docker compose stop memo-manager
 ### Option 1: Restore from Backup (Preferred)
 ```bash
 # 1. Find latest good backup
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim ls -lt /data/backups/
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim ls -lt /data/backups/
 
 # 2. Restore
-docker run --rm -v memo_manager_data:/data -v "$PWD":/out debian:bookworm-slim \
-  sh -c 'cp /data/backups/<latest-good>.db /data/memo_manager.db && rm -f /data/memo_manager.db-wal /data/memo_manager.db-shm'
+docker run --rm -v pocket_diary_data:/data -v "$PWD":/out debian:bookworm-slim \
+  sh -c 'cp /data/backups/<latest-good>.db /data/pocket_diary.db && rm -f /data/pocket_diary.db-wal /data/pocket_diary.db-shm'
 
 # 3. Verify
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager.db "PRAGMA integrity_check;"
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary.db "PRAGMA integrity_check;"
 
 # 4. Restart
-docker compose up -d memo-manager
+docker compose up -d pocket-diary
 ```
 
 ### Option 2: Salvage Data (If no backup)
 ```bash
 # Dump schema + data to SQL, recreate
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager.db .dump > /tmp/salvage.sql
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary.db .dump > /tmp/salvage.sql
 
 # Edit salvage.sql: remove corrupted rows, fix constraints
 # Create fresh DB
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager_new.db < /tmp/salvage.sql
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary_new.db < /tmp/salvage.sql
 
 # Verify + swap
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager_new.db "PRAGMA integrity_check;"
-# If ok: mv memo_manager_new.db memo_manager.db
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary_new.db "PRAGMA integrity_check;"
+# If ok: mv pocket_diary_new.db pocket_diary.db
 ```
 
 ## Escalation

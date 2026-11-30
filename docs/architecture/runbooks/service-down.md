@@ -20,19 +20,19 @@
 
 2. **Check recent logs**
    ```bash
-   docker compose logs --tail=200 memo-manager
+   docker compose logs --tail=200 pocket-diary
    # Look for: PANIC, FATAL, uncaughtException, EADDRINUSE, SQLITE_BUSY
    ```
 
 3. **Check resource usage**
    ```bash
-   docker stats memo-manager-app --no-stream
+   docker stats pocket-diary-app --no-stream
    # CPU > 90%? Memory > limit? Disk full?
    ```
 
 4. **Check database accessibility**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "PRAGMA integrity_check;"
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db "PRAGMA integrity_check;"
    # Should return "ok"
    ```
 
@@ -48,7 +48,7 @@
 |----------|--------|
 | Container restarting (OOM) | Increase memory limit in `docker-compose.yml` |
 | Port conflict | Check `PORT` env var; ensure no other process on 8080 |
-| Database locked | `docker compose restart memo-manager` (releases WAL locks) |
+| Database locked | `docker compose restart pocket-diary` (releases WAL locks) |
 | Config error | Verify `.env` has `COOKIE_SECRET`, `APP_URL`; check logs for startup errors |
 | Migration stuck | See [MigrationFailed](./migration-failed.md) |
 

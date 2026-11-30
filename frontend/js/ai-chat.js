@@ -27,6 +27,7 @@ import { t, tEsc } from './i18n.js';
 import { showToast, openModal, closeModal, showConfirmDialog } from './utils.js';
 import { renderMarkdown } from './markdown.js';
 import { initAiSettings, openAiSettingsDialog } from './ai-settings.js';
+import { showWorking, updateWorking, hideWorking, friendlyToolName } from './ai-working.js';
 
 const DRAFT_KEY = 'pd_ai_draft';
 const CONV_KEY = 'pd_ai_conversation';
@@ -618,17 +619,12 @@ function appendTyping() {
   const container = messagesContainer();
   if (!container) return;
   removeEmptyState();
-  removeTyping();
-  const el = document.createElement('div');
-  el.className = 'ai-typing';
-  el.id = 'ai-typing-indicator';
-  el.innerHTML = '<span></span><span></span><span></span>';
-  container.appendChild(el);
+  showWorking(container, t('ai.working'));
   scrollToBottom();
 }
 
 function removeTyping() {
-  document.getElementById('ai-typing-indicator')?.remove();
+  hideWorking();
 }
 
 function showTyping() { appendTyping(); }
@@ -1099,6 +1095,10 @@ async function sendMessage(options = {}) {
   }
 
   const pendingBubble = appendMessage({ id: `local-${Date.now()}`, role: 'user', content, status: 'complete' });
+  // Show activity at once: the POST, the note grant and the model's
+  // tool work can take many seconds before the first text delta, and
+  // without this the chat looks stuck (user report, 2026-11-30).
+  showTyping();
   scrollToBottom();
 
   const res = await apiCall(`/api/v1/ai/conversations/${conversation.id}/messages`, {
@@ -1106,6 +1106,7 @@ async function sendMessage(options = {}) {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
+    removeTyping();
     pendingBubble?.remove();
     // A rejected request must not silently destroy the user's typed draft.
     if (options.content === undefined) {
@@ -1203,7 +1204,30 @@ function handleSseEvent(rawEvent) {
 
   switch (eventName) {
     case 'delta':
+      removeTyping();
       appendStreamDelta(data.text ?? '');
+      break;
+    case 'status':
+      // Backend job lifecycle (queued/running) — keep the indicator alive.
+      if (data.status === 'running' || data.status === 'queued') showTyping();
+      break;
+    case 'tool': {
+      // Backend emits this while a tool runs (search/read/create/update
+      // notes...). Surface it so a long tool phase visibly works instead
+      // of looking frozen.
+      if (data.status === 'running') {
+        const tool = friendlyToolName(data.name);
+        showTyping();
+        updateWorking(tool ? t('ai.workingTool', { tool }) : t('ai.working'));
+      } else {
+        updateWorking(t('ai.working'));
+      }
+      scrollToBottom();
+      break;
+    }
+    case 'proposal':
+      showTyping();
+      updateWorking(t('ai.working'));
       break;
     case 'search_results':
       finishStreamingBubble();
@@ -1253,6 +1277,7 @@ function handleSseEvent(rawEvent) {
 }
 
 async function pollToCompletion(requestId) {
+  showTyping();
   const deadline = Date.now() + 120_000;
   while (Date.now() < deadline) {
     if (eventSourceAbort?.signal.aborted) return;

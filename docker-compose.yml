@@ -2,12 +2,12 @@
 # TECHSHAN AI Office
 
 services:
-  memo-manager:
+  pocket-diary:
     build:
       context: .
       dockerfile: Dockerfile
-    image: memo-manager:latest
-    container_name: memo-manager-app
+    image: pocket-diary:latest
+    container_name: pocket-diary-app
     restart: unless-stopped
     ports:
       - "${PORT:-8080}:8080"
@@ -15,7 +15,7 @@ services:
       - NODE_ENV=production
       - PORT=8080
       - BACKEND_PORT=3000
-      - DATABASE_PATH=/app/data/memo_manager.db
+      - DATABASE_PATH=/app/data/pocket_diary.db
       - COOKIE_SECRET=${COOKIE_SECRET:?Set a unique COOKIE_SECRET of at least 32 characters in your .env file}
       # Public URL used in reminder emails, invitation and password-reset links.
       # REQUIRED (audit C-3): the backend refuses to start without it in
@@ -65,4 +65,4 @@ services:
 
 volumes:
   memo_data:
-    name: memo_manager_data
+    name: pocket_diary_data

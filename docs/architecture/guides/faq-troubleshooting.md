@@ -359,7 +359,7 @@ Content here...
 
 ### Q: How do I backup manually?
 ```bash
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/manual-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/manual-$(date +%s).db"
 ```
 
 ### Q: How do I restore from backup?
@@ -373,14 +373,14 @@ docker compose pull && docker compose up -d
 
 ### Q: How do I check disk usage?
 ```bash
-docker compose exec memo-manager df -h /app/data
-docker compose exec memo-manager du -sh /app/data/*
+docker compose exec pocket-diary df -h /app/data
+docker compose exec pocket-diary du -sh /app/data/*
 ```
 
 ### Q: How do I reset a user's password?
 **A:** No admin password reset yet. User must use "Forgot password" (requires SMTP). Or admin can:
 ```bash
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
   "UPDATE users SET password_hash='new-argon2-hash' WHERE email='user@example.com';"
 ```
 
@@ -436,7 +436,7 @@ docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
 
 ## Still Stuck?
 
-1. **Check logs:** `docker compose logs -f memo-manager`
+1. **Check logs:** `docker compose logs -f pocket-diary`
 2. **Search GitHub Issues:** [Issues](https://github.com/raushan2015/Pocket-Diary/issues)
 3. **Ask in Discussions:** [GitHub Discussions](https://github.com/raushan2015/Pocket-Diary/discussions)
 4. **Email support:** `support@techshan.ai` (for critical issues)

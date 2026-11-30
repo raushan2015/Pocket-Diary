@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    DATABASE_PATH=/app/data/memo_manager.db \
+    DATABASE_PATH=/app/data/pocket_diary.db \
     ATTACHMENTS_DIR=/app/data/attachments
 
 # Audit M-13: attachments must live inside the /app/data volume. The default

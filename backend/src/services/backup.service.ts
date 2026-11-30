@@ -5,7 +5,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { backupConfig } from '../config.js';
 
-const BACKUP_PATTERN = /^memo-manager-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[a-f0-9]{8}\.db$/;
+// Accepts the pre-rename memo-manager- prefix too, so backups taken before
+// the Pocket Diary rename are still listed and pruned.
+const BACKUP_PATTERN = /^(?:pocket-diary|memo-manager)-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[a-f0-9]{8}\.db$/;
 const ATTACHMENTS_MIRROR_DIR = 'attachments-mirror';
 
 /** Resolves the attachments directory exactly like the attachments route (audit M-12/M-13). */
@@ -87,7 +89,7 @@ export async function createDatabaseBackup(
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const suffix = crypto.randomBytes(4).toString('hex');
-  const destination = path.join(options.directory, `memo-manager-${timestamp}-${suffix}.db`);
+  const destination = path.join(options.directory, `pocket-diary-${timestamp}-${suffix}.db`);
 
   try {
     await sqlite.backup(destination);
@@ -132,7 +134,7 @@ export interface BackupStatus {
 
 export async function getBackupStatus(): Promise<BackupStatus> {
   const localDirectory = process.env.BACKUP_DIR
-    ?? path.join(path.dirname(path.resolve(process.env.DATABASE_PATH ?? 'data/memo_manager.db')), 'backups');
+    ?? path.join(path.dirname(path.resolve(process.env.DATABASE_PATH ?? 'data/pocket_diary.db')), 'backups');
 
   const countSnapshots = async (dir: string | null): Promise<{ count: number; last: number | null }> => {
     if (!dir) return { count: 0, last: null };

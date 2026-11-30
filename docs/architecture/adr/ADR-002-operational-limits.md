@@ -35,10 +35,10 @@ Self-hosted applications face a tension between operational simplicity and scala
 
 ## Implementation Notes
 
-- `docker-compose.yml` defines single `memo-manager` service
+- `docker-compose.yml` defines single `pocket-diary` service
 - `restart: unless-stopped` for automatic recovery
 - Health check on `/health` endpoint (proxied to backend)
-- Named volume `memo_manager_data` for persistence
+- Named volume `pocket_diary_data` for persistence
 - `BACKUP_REPLICATION_DIR` for off-host snapshot replication
 - **Do not** use `deploy.replicas` > 1 in Compose/Swarm/K8s with shared volume
 

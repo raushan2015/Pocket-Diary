@@ -503,3 +503,53 @@
   .editor-tab-btn { padding-inline: 0.55rem; }
   .editor-canvas-container { padding: 0.65rem; }
 }
+
+/* ==========================================================================
+   Full-screen note editor (2026-11-30)
+   Opening a note takes the whole viewport, like Google Keep's expanded
+   note: the app navbar is hidden while editing and the writing canvas
+   fills every pixel below the toolbar. Before this, the desktop editor
+   kept the 70px navbar, sat in a calc(100vh - 70px) box, and the textarea
+   was only min-height:400px tall — long notes scrolled inside a small
+   box with dead empty space underneath it (reported on the
+   "New Apartment Shopping List" note at 1920px wide).
+   Desktop only: the mobile editor already goes full-screen and stacks
+   its metadata tray below the canvas in normal page flow.
+   ========================================================================== */
+@media (min-width: 901px) {
+  body:has(#view-editor.active) .top-navbar { display: none; }
+  body:has(#view-editor.active) .mobile-bottom-nav { display: none; }
+
+  #view-editor.active { height: 100dvh; }
+
+  .editor-layout-container {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .editor-body-split { min-height: 0; }
+
+  /* The canvas becomes a flex column so the textarea stretches to fill
+     all remaining height; the textarea scrolls internally, like Keep. */
+  .editor-canvas-container {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    padding: 1.5rem 2.5rem;
+  }
+
+  .editor-textarea-canvas {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .editor-preview-canvas { min-height: 0; }
+
+  .editor-layout-container.mode-split .editor-canvas-container,
+  .editor-layout-container.mode-split .editor-preview-canvas {
+    min-height: 0;
+  }
+}

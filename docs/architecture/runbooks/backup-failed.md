@@ -15,13 +15,13 @@
 
 1. **Check backup job logs**
    ```bash
-   docker compose logs memo-manager --since=2h | grep -i backup
+   docker compose logs pocket-diary --since=2h | grep -i backup
    # Look for: "backup failed", "permission denied", "disk full", "sqlite3: not found"
    ```
 
 2. **Check backup directory**
    ```bash
-   docker compose exec memo-manager ls -la /app/data/backups/
+   docker compose exec pocket-diary ls -la /app/data/backups/
    # Any recent .db files? Permissions ok?
    ```
 
@@ -33,13 +33,13 @@
 
 4. **Check replication directory (if configured)**
    ```bash
-   docker compose exec memo-manager ls -la /app/backup-replica/
+   docker compose exec pocket-diary ls -la /app/backup-replica/
    # Mount present? Writable?
    ```
 
 5. **Test manual backup**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/test-$(date +%s).db"
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/test-$(date +%s).db"
    echo $?
    # 0 = success
    ```
@@ -60,7 +60,7 @@
 |------------|-----|
 | Cron not running | Check container health; backup runs in main process |
 | Config error | Verify `BACKUP_INTERVAL_HOURS`, `BACKUP_RETENTION` env vars |
-| Volume not persistent | Ensure named volume `memo_manager_data` not recreated |
+| Volume not persistent | Ensure named volume `pocket_diary_data` not recreated |
 | Replication path | Fix mount; ensure network share (NFS/SMB) available |
 
 ## Escalation

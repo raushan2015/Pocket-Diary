@@ -14,28 +14,28 @@
 
 1. **Check reminder scan logs**
    ```bash
-   docker compose logs memo-manager --since=2h | grep -i reminder
+   docker compose logs pocket-diary --since=2h | grep -i reminder
    # Look for: "scan completed", "email failed", "push failed", "skipped"
    ```
 
 2. **Check notification delivery status**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT id, type, emailSentAt, pushSentAt, readAt FROM notifications WHERE createdAt > $(date -d '1 hour ago' +%s)000;"
    ```
 
 3. **Verify SMTP (if email expected)**
    ```bash
    # Test SMTP connectivity
-   docker compose exec memo-manager nc -zv ${SMTP_HOST} ${SMTP_PORT}
+   docker compose exec pocket-diary nc -zv ${SMTP_HOST} ${SMTP_PORT}
    # Check mailer logs
-   docker compose logs memo-manager | grep -i smtp
+   docker compose logs pocket-diary | grep -i smtp
    ```
 
 4. **Verify VAPID (if push expected)**
    ```bash
    # Check push subscriptions exist
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT COUNT(*) FROM push_subscriptions;"
    # Check VAPID keys configured
    env | grep VAPID

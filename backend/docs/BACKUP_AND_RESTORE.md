@@ -13,10 +13,10 @@ Pocket Diary utilizes an embedded SQLite database running in Write-Ahead Logging
 Set the `REMOTE_BACKUP_DEST` environment variable:
 ```bash
 # Example for AWS S3
-export REMOTE_BACKUP_DEST="s3://my-backup-bucket/memo-manager"
+export REMOTE_BACKUP_DEST="s3://my-backup-bucket/pocket-diary"
 
 # Example for Google Cloud Storage
-export REMOTE_BACKUP_DEST="gs://my-backup-bucket/memo-manager"
+export REMOTE_BACKUP_DEST="gs://my-backup-bucket/pocket-diary"
 
 # Example for remote SSH server
 export REMOTE_BACKUP_DEST="backupuser@backup.internal:/var/backups/notes"
@@ -31,7 +31,7 @@ Run replication manually or via cron:
 ## Verifying Snapshot Integrity
 Before applying a restore, verify the snapshot's SQLite B-tree structure:
 ```bash
-./backend/scripts/backup-sync.sh --verify /data/backups/memo-manager-2026-10-11T12-00-00-000Z-abcd1234.db
+./backend/scripts/backup-sync.sh --verify /data/backups/pocket-diary-2026-10-11T12-00-00-000Z-abcd1234.db
 ```
 
 ---
@@ -45,7 +45,7 @@ To restore a snapshot:
    ```
 2. Execute the restore script with the target snapshot file:
    ```bash
-   ./backend/scripts/backup-sync.sh --restore /data/backups/memo-manager-2026-10-11T12-00-00-000Z-abcd1234.db
+   ./backend/scripts/backup-sync.sh --restore /data/backups/pocket-diary-2026-10-11T12-00-00-000Z-abcd1234.db
    ```
    *The script creates a pre-restore safety copy of the current database, performs an atomic copy of the snapshot, removes stale `-wal` and `-shm` index files, and verifies database integrity with `PRAGMA integrity_check`.*
 3. Restart the service:

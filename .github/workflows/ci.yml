@@ -189,7 +189,7 @@ jobs:
             NODE_ENV=development \
             COOKIE_SECRET=test-secret-minimum-32-chars-long \
             APP_URL=http://127.0.0.1:8080 \
-            DATABASE_PATH=/tmp/notes-e2e/memo_manager.db \
+            DATABASE_PATH=/tmp/notes-e2e/pocket_diary.db \
             ATTACHMENTS_DIR=/tmp/notes-e2e/attachments \
             BACKEND_PORT=3000 \
             RATE_LIMIT_MAX=5000 \

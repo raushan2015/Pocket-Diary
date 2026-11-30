@@ -14,14 +14,14 @@
 
 1. **Check auth logs**
    ```bash
-   docker compose logs memo-manager --since=30m | grep -E '(login|register).*40[13]'
+   docker compose logs pocket-diary --since=30m | grep -E '(login|register).*40[13]'
    # Count by IP, email
    ```
 
 2. **Check rate limiter state**
    ```bash
    # Rate limit keyed by IP (default) + per-account
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT * FROM rate_limit_counters ORDER BY count DESC LIMIT 20;"
    ```
 
@@ -32,7 +32,7 @@
 
 4. **Check account lockouts**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT email, failed_login_attempts, locked_until FROM users WHERE locked_until > 0;"
    ```
 

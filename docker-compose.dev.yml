@@ -3,7 +3,7 @@
 # Enables live volume bind mounts and development watch mode
 
 services:
-  memo-manager:
+  pocket-diary:
     build:
       context: .
       dockerfile: Dockerfile

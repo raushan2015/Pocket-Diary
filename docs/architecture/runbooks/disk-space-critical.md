@@ -5,7 +5,7 @@
 **Runbook:** This file
 
 ## Symptoms
-- `docker compose exec memo-manager df -h /app/data` shows >90% used
+- `docker compose exec pocket-diary df -h /app/data` shows >90% used
 - New attachment uploads fail with "No space left on device"
 - SQLite writes fail: `SQLITE_FULL`
 - Container may crash / become unresponsive
@@ -14,30 +14,30 @@
 
 1. **Check disk usage breakdown**
    ```bash
-   docker compose exec memo-manager du -sh /app/data/*
-   # Typical: memo_manager.db, backups/, attachments/, memo_manager.db-wal
+   docker compose exec pocket-diary du -sh /app/data/*
+   # Typical: pocket_diary.db, backups/, attachments/, pocket_diary.db-wal
    ```
 
 2. **Identify largest consumers**
    ```bash
-   docker compose exec memo-manager find /app/data -type f -size +10M -ls
+   docker compose exec pocket-diary find /app/data -type f -size +10M -ls
    ```
 
 3. **Check backup retention**
    ```bash
-   docker compose exec memo-manager ls -la /app/data/backups/
+   docker compose exec pocket-diary ls -la /app/data/backups/
    # Too many? Retention not working?
    ```
 
 4. **Check attachment storage**
    ```bash
-   docker compose exec memo-manager du -sh /app/data/attachments/
+   docker compose exec pocket-diary du -sh /app/data/attachments/
    # Large uploads? Orphaned files?
    ```
 
 5. **Check WAL file size**
    ```bash
-   ls -lh /app/data/memo_manager.db*
+   ls -lh /app/data/pocket_diary.db*
    # -wal > 100MB indicates long-running transaction or checkpoint issue
    ```
 
@@ -45,9 +45,9 @@
 
 | Issue | Immediate Action |
 |-------|------------------|
-| Backups piling up | `docker compose exec memo-manager find /app/data/backups -mtime +7 -delete` |
+| Backups piling up | `docker compose exec pocket-diary find /app/data/backups -mtime +7 -delete` |
 | Attachments large | Identify large files; consider user quota enforcement |
-| WAL file huge | `docker compose restart memo-manager` (triggers checkpoint) |
+| WAL file huge | `docker compose restart pocket-diary` (triggers checkpoint) |
 | Logs filling disk | Docker log driver: `json-file` with `max-size: 10m, max-file: 3` |
 | Volume full | Expand volume (cloud) or add disk (VM); then resize FS |
 

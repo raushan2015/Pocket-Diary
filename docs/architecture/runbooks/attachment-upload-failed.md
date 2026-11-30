@@ -14,7 +14,7 @@
 
 1. **Check upload logs**
    ```bash
-   docker compose logs memo-manager --since=30m | grep -i attach
+   docker compose logs pocket-diary --since=30m | grep -i attach
    # Look for: "fileSize limit", "magic bytes", "mime type", "ENOSPC"
    ```
 
@@ -38,7 +38,7 @@
 
 5. **Check for orphaned DB rows**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
      "SELECT a.id, a.fileName, a.storagePath FROM attachments a LEFT JOIN memos m ON m.id=a.memoId WHERE m.id IS NULL;"
    ```
 

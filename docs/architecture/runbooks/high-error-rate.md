@@ -14,21 +14,21 @@
 
 1. **Identify error pattern**
    ```bash
-   docker compose logs memo-manager --since=10m | grep -E '"status":5[0-9]{2}' | head -20
+   docker compose logs pocket-diary --since=10m | grep -E '"status":5[0-9]{2}' | head -20
    # Group by endpoint, error message
    ```
 
 2. **Check specific endpoints**
    ```bash
    # Most common: /api/v1/memos, /api/v1/auth/*, /api/v1/attachments
-   docker compose logs memo-manager --since=10m | jq -r 'select(.status >= 500) | "\(.url) \(.msg)"' | sort | uniq -c | sort -rn
+   docker compose logs pocket-diary --since=10m | jq -r 'select(.status >= 500) | "\(.url) \(.msg)"' | sort | uniq -c | sort -rn
    ```
 
 3. **Check database**
    ```bash
-   docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "PRAGMA integrity_check;"
+   docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db "PRAGMA integrity_check;"
    # Also check: WAL file size, lock contention
-   ls -lh /app/data/memo_manager.db*
+   ls -lh /app/data/pocket_diary.db*
    ```
 
 4. **Check recent deployments**
@@ -46,7 +46,7 @@
 
 | Error Type | Immediate Action |
 |------------|------------------|
-| 500 on all routes | Restart container: `docker compose restart memo-manager` |
+| 500 on all routes | Restart container: `docker compose restart pocket-diary` |
 | 500 on `/auth/*` | Check `COOKIE_SECRET`, session table; truncate expired sessions |
 | 500 on `/memos` | Check SQLite locks; `PRAGMA busy_timeout=5000` |
 | 500 on `/attachments` | Check disk space, permissions on `/app/data/attachments` |

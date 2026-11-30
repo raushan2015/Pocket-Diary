@@ -11,7 +11,7 @@ export interface DatabaseContext {
 }
 
 export function createDatabase(dbPath?: string): DatabaseContext {
-  const resolvedPath = dbPath ?? process.env.DATABASE_PATH ?? path.resolve(process.cwd(), 'data/memo_manager.db');
+  const resolvedPath = dbPath ?? process.env.DATABASE_PATH ?? path.resolve(process.cwd(), 'data/pocket_diary.db');
 
   if (resolvedPath !== ':memory:') {
     const dir = path.dirname(resolvedPath);

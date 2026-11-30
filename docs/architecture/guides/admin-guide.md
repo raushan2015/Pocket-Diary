@@ -65,7 +65,7 @@ open http://localhost:8080  # Or your domain
 |----------|---------|-------------|
 | `PORT` | `8080` | Host port for web interface |
 | `NODE_ENV` | `production` | `development` for dev mode |
-| `DATABASE_PATH` | `/app/data/memo_manager.db` | SQLite path (inside data volume) |
+| `DATABASE_PATH` | `/app/data/pocket_diary.db` | SQLite path (inside data volume) |
 | `ATTACHMENTS_DIR` | `/app/data/attachments` | Attachment storage (must be in data volume) |
 | `TRUST_PROXY` | `127.0.0.1` | Trusted proxy IPs for `X-Forwarded-For` (rate limiting) |
 | `RATE_LIMIT_MAX` | `300` | Requests/minute global limit |
@@ -107,8 +107,8 @@ open http://localhost:8080  # Or your domain
 ```yaml
 # docker-compose.yml (included)
 services:
-  memo-manager:
-    image: memo-manager:latest
+  pocket-diary:
+    image: pocket-diary:latest
     restart: unless-stopped
     ports:
       - "${PORT:-8080}:8080"
@@ -127,7 +127,7 @@ services:
       start_period: 30s
 volumes:
   memo_data:
-    name: memo_manager_data
+    name: pocket_diary_data
 ```
 
 ### Reverse Proxy (Production)
@@ -230,31 +230,31 @@ spec:
 ### Manual Backup
 ```bash
 # Create snapshot
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/manual-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/manual-$(date +%s).db"
 
 # Verify
-docker compose exec memo-manager sqlite3 /app/data/backups/manual-*.db "PRAGMA integrity_check;"
+docker compose exec pocket-diary sqlite3 /app/data/backups/manual-*.db "PRAGMA integrity_check;"
 ```
 
 ### Restore Procedure (Tested)
 ```bash
 # 1. Stop app
-docker compose stop memo-manager
+docker compose stop pocket-diary
 
 # 2. Find latest backup
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
   ls -lt /data/backups/
 
 # 3. Restore (replace <latest> with filename)
-docker run --rm -v memo_manager_data:/data -v "$PWD":/out debian:bookworm-slim \
-  sh -c "cp /data/backups/<latest> /data/memo_manager.db && rm -f /data/memo_manager.db-wal /data/memo_manager.db-shm"
+docker run --rm -v pocket_diary_data:/data -v "$PWD":/out debian:bookworm-slim \
+  sh -c "cp /data/backups/<latest> /data/pocket_diary.db && rm -f /data/pocket_diary.db-wal /data/pocket_diary.db-shm"
 
 # 4. Verify integrity
-docker run --rm -v memo_manager_data:/data debian:bookworm-slim \
-  sqlite3 /data/memo_manager.db "PRAGMA integrity_check;"
+docker run --rm -v pocket_diary_data:/data debian:bookworm-slim \
+  sqlite3 /data/pocket_diary.db "PRAGMA integrity_check;"
 
 # 5. Start app
-docker compose up -d memo-manager
+docker compose up -d pocket-diary
 curl -f http://localhost:8080/health
 ```
 
@@ -288,8 +288,8 @@ curl -f http://localhost:8080/api/v1/health
 | HTTP 429 rate | Logs | > 10/min |
 | Backup age | `/api/v1/system/backup-status` | > 25h |
 | Disk usage | `df /app/data` | > 85% |
-| DB size | `ls -lh /app/data/memo_manager.db` | > 1GB |
-| WAL size | `ls -lh /app/data/memo_manager.db-wal` | > 100MB |
+| DB size | `ls -lh /app/data/pocket_diary.db` | > 1GB |
+| WAL size | `ls -lh /app/data/pocket_diary.db-wal` | > 100MB |
 | Active sessions | `SELECT COUNT(*) FROM sessions WHERE expires_at > now;` | Baseline |
 | Reminder delivery | `notifications` table null `emailSentAt`/`pushSentAt` | > 1h old |
 
@@ -351,7 +351,7 @@ curl -f http://localhost:8080/api/v1/health
 ### Upgrade Procedure
 ```bash
 # 1. Backup
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db ".backup /app/data/backups/pre-upgrade-$(date +%s).db"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db ".backup /app/data/backups/pre-upgrade-$(date +%s).db"
 
 # 2. Pull new image / build
 docker compose pull
@@ -363,7 +363,7 @@ docker compose up -d
 
 # 4. Verify
 curl -f http://localhost:8080/health
-docker compose logs -f memo-manager | grep -E '(migration|started|error)'
+docker compose logs -f pocket-diary | grep -E '(migration|started|error)'
 
 # 5. Smoke test
 # - Login, create note, search, invite user
@@ -372,9 +372,9 @@ docker compose logs -f memo-manager | grep -E '(migration|started|error)'
 ### Rollback
 ```bash
 # If migration failed or issues:
-docker compose stop memo-manager
+docker compose stop pocket-diary
 # Restore pre-upgrade backup (see Restore Procedure)
-docker compose up -d memo-manager
+docker compose up -d pocket-diary
 ```
 
 ### Migration Safety
@@ -404,35 +404,35 @@ docker compose up -d memo-manager
 ### Debug Commands
 ```bash
 # Container shell
-docker compose exec memo-manager sh
+docker compose exec pocket-diary sh
 
 # SQLite CLI
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db
 
 # View logs
-docker compose logs -f memo-manager --tail=100
+docker compose logs -f pocket-diary --tail=100
 
 # Check env vars
-docker compose exec memo-manager env | grep -E '(COOKIE|APP_URL|SMTP|VAPID)'
+docker compose exec pocket-diary env | grep -E '(COOKIE|APP_URL|SMTP|VAPID)'
 
 # Database stats
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db \
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db \
   "SELECT 'users' as t, COUNT(*) FROM users UNION SELECT 'memos', COUNT(*) FROM memos UNION SELECT 'workspaces', COUNT(*) FROM workspaces;"
 
 # Clear all sessions (force re-login)
-docker compose exec memo-manager sqlite3 /app/data/memo_manager.db "DELETE FROM sessions;"
+docker compose exec pocket-diary sqlite3 /app/data/pocket_diary.db "DELETE FROM sessions;"
 ```
 
 ### Log Analysis
 ```bash
 # Errors only
-docker compose logs memo-manager | grep -i error
+docker compose logs pocket-diary | grep -i error
 
 # Slow queries (if logged)
-docker compose logs memo-manager | grep -i "slow\|timeout"
+docker compose logs pocket-diary | grep -i "slow\|timeout"
 
 # Auth failures
-docker compose logs memo-manager | grep -E '40[13]'
+docker compose logs pocket-diary | grep -E '40[13]'
 ```
 
 ---
@@ -448,9 +448,9 @@ docker compose logs memo-manager | grep -E '40[13]'
 ├── frontend/           # Static assets (HTML, CSS, JS)
 ├── docker-entrypoint.sh
 ├── data/               # ← PERSISTENT VOLUME MOUNT
-│   ├── memo_manager.db          # SQLite database
-│   ├── memo_manager.db-wal      # WAL file
-│   ├── memo_manager.db-shm      # SHM file
+│   ├── pocket_diary.db          # SQLite database
+│   ├── pocket_diary.db-wal      # WAL file
+│   ├── pocket_diary.db-shm      # SHM file
 │   ├── attachments/             # Uploaded files
 │   └── backups/                 # Automatic backups
 └── backup-replica/     # ← Optional off-host replication mount

@@ -186,7 +186,7 @@ For development without Docker:
    ```bash
    curl http://localhost:8080/health
    docker compose ps
-   docker compose logs -f memo-manager
+   docker compose logs -f pocket-diary
    ```
 
 To stop the app without deleting persistent data:
@@ -292,11 +292,11 @@ Create a local `.env` file from `.env.example`. Available Docker Compose setting
 | `AI_CREDENTIAL_ENCRYPTION_KEY` | No (needed for the AI assistant) | None | Master secret encrypting user-supplied AI provider keys at rest. Generate with `openssl rand -hex 32`. Without it, note-taking works but AI credentials are disabled. |
 | `PORT` | No | `8080` | Host port published for the web interface. The application listens on port 8080 inside the container. |
 
-The Compose service configures `DATABASE_PATH=/app/data/memo_manager.db` and the internal backend port automatically. Do not expose the database file publicly.
+The Compose service configures `DATABASE_PATH=/app/data/pocket_diary.db` and the internal backend port automatically. Do not expose the database file publicly.
 
 ## Data and file storage
 
-Docker Compose creates a named volume called `memo_manager_data` and mounts it at `/app/data`. This directory contains the SQLite database (`memo_manager.db`), attachment files (`/app/data/attachments`), SQLite snapshots (`/app/data/backups`), and per-user isolated Antigravity CLI credential homes & sandbox directories (`/app/data/agy-homes`, `/app/data/agy-sandbox`).
+Docker Compose creates a named volume called `pocket_diary_data` and mounts it at `/app/data`. This directory contains the SQLite database (`pocket_diary.db`), attachment files (`/app/data/attachments`), SQLite snapshots (`/app/data/backups`), and per-user isolated Antigravity CLI credential homes & sandbox directories (`/app/data/agy-homes`, `/app/data/agy-sandbox`).
 
 - Keep the volume persistent when upgrading or recreating the container.
 - Back up the database and attachments together, using a consistent backup procedure.
@@ -316,27 +316,27 @@ Backups shows the last snapshot time and the replication state.
 1. Stop the application so no new writes race the restore:
 
    ```bash
-   docker compose stop memo-manager
+   docker compose stop pocket-diary
    ```
 
 2. Copy the newest snapshot out of the data volume to a working file:
 
    ```bash
-   docker run --rm -v memo_manager_data:/data -v "$PWD":/out debian:bookworm-slim \
+   docker run --rm -v pocket_diary_data:/data -v "$PWD":/out debian:bookworm-slim \
      sh -c 'cp /data/backups/$(ls -t /data/backups | head -1) /out/restored.db'
    ```
 
 3. Replace the live database with the snapshot (keep the original aside):
 
    ```bash
-   docker run --rm -v memo_manager_data:/data -v "$PWD":/out debian:bookworm-slim \
-     sh -c "mv /data/memo_manager.db /data/memo_manager.db.pre-restore && cp /out/restored.db /data/memo_manager.db && rm -f /data/memo_manager.db-wal /data/memo_manager.db-shm"
+   docker run --rm -v pocket_diary_data:/data -v "$PWD":/out debian:bookworm-slim \
+     sh -c "mv /data/pocket_diary.db /data/pocket_diary.db.pre-restore && cp /out/restored.db /data/pocket_diary.db && rm -f /data/pocket_diary.db-wal /data/pocket_diary.db-shm"
    ```
 
 4. Restart and verify: notes are back, and the health endpoint responds.
 
    ```bash
-   docker compose up -d memo-manager
+   docker compose up -d pocket-diary
    curl -f http://localhost:8080/health
    ```
 Snapshots are consistent SQLite backups; the automated test restores one, runs
