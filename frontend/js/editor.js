@@ -10,7 +10,9 @@ import { showToast, openModal, closeModal, extractImageFilesFromEvent } from './
 import { openAiPrivacyModal } from './ai-privacy.js';
 import { openLightbox } from './keep-lightbox.js';
 
+import { renderEditorChecklist } from './editor-checklist.js';
 let editorAutosaveTimer = null;
+let editorLastSavedChecklistJson = '[]';
 let editorSaveInFlight = null;
 export let editorHasUnsavedChanges = false;
 let editorIsHydrating = false;
@@ -46,6 +48,7 @@ export function editorSnapshot() {
     priority: value('memo-priority-select', 'mobile-memo-priority-select') || 'medium',
     status: value('memo-status-select', 'mobile-memo-status-select') || 'pending',
     dueDate: date ? new Date(date).getTime() : null,
+    checklistData: memo.checklistData || [],
     tags: memo.tags || [], isFavorite: !!memo.isFavorite, isPinned: !!memo.isPinned,
   });
 }
@@ -582,6 +585,8 @@ export function loadMemoIntoEditor(memo) {
     pinBtn.classList.toggle('pinned-active', !!memo.isPinned);
   }
 
+  editorLastSavedChecklistJson = JSON.stringify(memo.checklistData || []);
+  renderEditorChecklist(memo, () => scheduleEditorAutosave());
   renderEditorTags(memo.tags || []);
   syncMobileMetadataFromDesktop();
   syncMobileTagChips();
@@ -775,7 +780,8 @@ async function saveActiveMemoImpl({ quiet, outgoingSnapshot }) {
         && normalizedDate(savedDueDate) === normalizedDate(dueDate)
         && !!activeMemo.isFavorite === isFavorite && !!activeMemo.isPinned === isPinned
         && JSON.stringify(activeMemo.tags || []) === JSON.stringify(tags);
-      if (savedTitle === title && savedContent === content && metadataSame) {
+      const checklistSame = JSON.stringify(activeMemo.checklistData || []) === editorLastSavedChecklistJson;
+      if (savedTitle === title && savedContent === content && metadataSame && checklistSame) {
         setUnsavedState(false);
         editorLastSavedSnapshot = outgoingSnapshot;
         setEditorSaveState(`Saved (v${activeMemo.version || 1})`, 'saved');
@@ -786,6 +792,8 @@ async function saveActiveMemoImpl({ quiet, outgoingSnapshot }) {
         version: activeMemo.version,
         title,
         content,
+        noteType: activeMemo.noteType || 'text',
+        checklistData: activeMemo.checklistData || [],
         categoryId,
         folderId,
         priority,
@@ -798,6 +806,8 @@ async function saveActiveMemoImpl({ quiet, outgoingSnapshot }) {
 
       const updated = res.memo;
       state.set('activeMemo', { ...updated, isFavorite: !!updated.isFavorite, isPinned: !!updated.isPinned });
+      editorLastSavedChecklistJson = JSON.stringify(updated.checklistData || []);
+      renderEditorChecklist(state.get('activeMemo'), () => scheduleEditorAutosave());
       void renderMemoAttachments(updated.id);
       editorLastSavedSnapshot = editorSnapshot();
       const favoriteButton = document.getElementById('editor-fav-btn');
