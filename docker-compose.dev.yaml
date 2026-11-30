@@ -1,0 +1,91 @@
+# Pocket Diary — Development Server (standalone)
+# Same image build, same .env, same port 8080 and the SAME data volume
+# (pocket_diary_data) as production, so accounts, notes and AI provider
+# keys are identical. The difference is live code:
+#   - frontend/ source is bind-mounted and served directly -> refresh
+#     the browser to see UI changes, no rebuild
+#   - backend runs `node --watch` on the bind-mounted backend/dist ->
+#     run `cd backend && npx tsc --watch` on the host while developing
+#
+# Usage:
+#   docker compose down                                   # stop production
+#   docker compose -f docker-compose.dev.yaml up -d --build
+#   docker compose -f docker-compose.dev.yaml down        # back to prod:
+#   docker compose up -d                                  # production again
+#
+# Replaces the old docker-compose.dev.yml override (removed 2026-11-30).
+
+services:
+  pocket-diary-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pocket-diary-dev:latest
+    container_name: pocket-diary-dev
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      - NODE_ENV=development
+      - PORT=8080
+      - BACKEND_PORT=3000
+      - DATABASE_PATH=/app/data/pocket_diary.db
+      - COOKIE_SECRET=${COOKIE_SECRET:?Set a unique COOKIE_SECRET of at least 32 characters in your .env file}
+      # Public URL used in reminder emails, invitation and password-reset links.
+      # REQUIRED (audit C-3): the backend refuses to start without it in
+      # production — email links are never derived from request headers.
+      - APP_URL=${APP_URL:?Set APP_URL to your public URL, e.g. https://notes.example.com (required for password-reset/invite links)}
+      # Whose X-Forwarded-For header is trusted for rate limiting (audit H-1).
+      - TRUST_PROXY=${TRUST_PROXY:-127.0.0.1}
+      # Server-side reminder scanning (default 30s)
+      - REMINDER_SCAN_INTERVAL_MS=${REMINDER_SCAN_INTERVAL_MS:-}
+      # Optional SMTP email delivery for reminders and invitations
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-Notes <no-reply@notes.local>}
+      # Optional Web Push (VAPID) credentials for browser push reminders
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@notes.local}
+      # Pocket Diary AI assistant (optional). AI_CREDENTIAL_ENCRYPTION_KEY is
+      # REQUIRED to let users store provider API keys: generate with
+      #   openssl rand -hex 32
+      # Keep it outside Git. Without it, note-taking works but AI credentials
+      # are disabled (the AI settings screen explains this to operators).
+      - AI_CREDENTIAL_ENCRYPTION_KEY=${AI_CREDENTIAL_ENCRYPTION_KEY:-}
+      # Backups: local cadence + optional off-host replication directory
+      - BACKUP_INTERVAL_HOURS=${BACKUP_INTERVAL_HOURS:-24}
+      - BACKUP_RETENTION=${BACKUP_RETENTION:-7}
+      - BACKUP_REPLICATION_DIR=${BACKUP_REPLICATION_DIR:-}
+      - BACKUP_REPLICATION_RETENTION=${BACKUP_REPLICATION_RETENTION:-7}
+      # Global request budget per minute
+      - RATE_LIMIT_MAX=${RATE_LIMIT_MAX:-300}
+      # Enable OpenAPI/Swagger docs at /docs (set false to disable)
+      - DOCS_ENABLED=${DOCS_ENABLED:-true}
+    volumes:
+      # Mount the replication directory when configured so snapshots are
+      # copied outside the data volume:
+      # - /mnt/backups/notes-replica:/app/backup-replica
+      # DEV live mounts: the frontend source is served directly by
+      # server.js, so UI edits are visible on browser refresh with no
+      # rebuild. Backend runs node --watch on the bind-mounted dist:
+      # rebuild it on the host with: cd backend && npx tsc --watch
+      - ./frontend:/app/frontend
+      - ./backend/dist:/app/backend/dist
+      # (entrypoint is NOT bind-mounted: exFAT loses its exec bit and the
+      # container fails to start; the image copy is used instead)
+      - pocket_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  pocket_data:
+    name: pocket_diary_data
+    external: true
