@@ -22,6 +22,8 @@ import { setupEventListeners } from './app-events.js';
 import { navigateTo } from './navigation.js';
 import { initI18n, t, setupLanguageSwitcher } from './i18n.js';
 import { initAiChat } from './ai-chat.js';
+import { initCommandPalette } from './command-palette.js';
+import { initShortcutsHelp } from './shortcuts-help.js';
 
 // Re-export key orchestrators for module consumers and backward compatibility
 export { navigateTo } from './navigation.js';
@@ -134,6 +136,8 @@ async function initApp() {
   initMigrationModal({ onRefresh: refreshWorkspaceMemos });
   setupLanguageSwitcher();
   initAiChat();
+  initCommandPalette();
+  initShortcutsHelp();
 
   renderInteractiveCalendar(currentCalYear, currentCalMonth, (range) => {
     setFilter('dueDate', range);

@@ -89,12 +89,20 @@ export function renderCardChecklistHtml(memo) {
     `;
   }
 
+  const donePct = items.length ? Math.round((completed.length / items.length) * 100) : 0;
+  const statsHtml = `
+      <div class="memo-card-checklist-stats">
+        <div class="memo-card-progress-bar"><div class="memo-card-progress-fill" style="width:${donePct}%"></div></div>
+        <span>${completed.length}/${items.length} done</span>
+      </div>`;
+
   return `
     <div class="keep-card-checklist" data-memo-id="${memo.id}">
       <div class="keep-unchecked-items-body">
         ${activeHtml}
       </div>
       ${completedHtml}
+      ${statsHtml}
     </div>
   `;
 }

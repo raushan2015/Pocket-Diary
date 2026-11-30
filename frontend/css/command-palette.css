@@ -1,0 +1,183 @@
+/* Command palette (Cmd+K) + keyboard shortcuts help overlay.
+   Used by js/command-palette.js and js/shortcuts-help.js. */
+
+.cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 1200;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 1rem 1rem;
+  box-sizing: border-box;
+}
+
+.cmdk-backdrop.open {
+  display: flex;
+}
+
+.cmdk-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.cmdk-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0.95rem 1.1rem;
+  border-bottom: 1px solid var(--border-color);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cmdk-list {
+  overflow-y: auto;
+  padding: 0.4rem;
+}
+
+.cmdk-section {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0.55rem 0.6rem 0.25rem;
+}
+
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 0.5rem 0.6rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.cmdk-item.active {
+  background: var(--color-primary-600, #4f46e5);
+  color: #fff;
+}
+
+.cmdk-item.active .cmdk-item-sub {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.cmdk-item-icon {
+  flex: 0 0 auto;
+  width: 1.3rem;
+  text-align: center;
+}
+
+.cmdk-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cmdk-item-label {
+  font-size: 0.92rem;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmdk-item-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmdk-kbd {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  background: var(--bg-surface-hover, rgba(127, 127, 127, 0.15));
+  border: 1px solid var(--border-color);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0.08rem 0.35rem;
+  color: var(--text-secondary);
+  flex: 0 0 auto;
+}
+
+.cmdk-item.active .cmdk-kbd {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.cmdk-empty {
+  padding: 1.2rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.cmdk-footer {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 1.1rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.cmdk-help-panel {
+  padding-bottom: 0.2rem;
+}
+
+.cmdk-help-title {
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0.95rem 1.1rem 0.4rem;
+}
+
+.cmdk-help-rows {
+  padding: 0.2rem 1.1rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow-y: auto;
+}
+
+.cmdk-shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.cmdk-shortcut-keys {
+  flex: 0 0 150px;
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.cmdk-shortcut-desc {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
