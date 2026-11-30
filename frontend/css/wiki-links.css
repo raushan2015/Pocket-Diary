@@ -1,0 +1,100 @@
+/* Wiki links: rendered [[Title]] anchors, the editor Links panel
+   (outgoing + backlinks), and the `[[` autocomplete dropdown.
+   Used by js/wiki-links.js and the markdown renderer. */
+
+a.wiki-link {
+  color: var(--color-primary-600, #4f46e5);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--color-primary-600, #4f46e5);
+  cursor: pointer;
+  font-weight: 550;
+}
+
+a.wiki-link:hover {
+  text-decoration: underline;
+}
+
+/* --- Editor Links panel --- */
+.editor-backlinks {
+  border-top: 1px solid var(--border-color);
+  padding: 0.7rem 0.2rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 180px;
+  overflow-y: auto;
+  flex: 0 0 auto;
+}
+
+.wiki-panel-heading {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.wiki-panel-item {
+  display: inline-block;
+  margin: 0 0.4rem 0.35rem 0;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+button.wiki-panel-item:hover {
+  border-color: var(--color-primary-600, #4f46e5);
+  color: var(--color-primary-600, #4f46e5);
+}
+
+.wiki-panel-item.unresolved {
+  color: var(--text-muted);
+  cursor: default;
+  border-style: dashed;
+}
+
+/* --- `[[` autocomplete dropdown --- */
+.wiki-ac-box {
+  position: fixed;
+  z-index: 1300;
+  display: none;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  padding: 0.3rem;
+  max-height: 264px;
+  overflow-y: auto;
+}
+
+.wiki-ac-item {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 0.45rem 0.55rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.wiki-ac-item.active {
+  background: var(--color-primary-600, #4f46e5);
+  color: #fff;
+}
+
+.wiki-ac-title {
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

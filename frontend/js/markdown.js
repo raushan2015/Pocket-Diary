@@ -127,6 +127,15 @@ function formatInline(text = '') {
     );
   });
 
+  // 2b. Wiki links: [[Note Title]] — resolved by title at click time
+  work = work.replace(/\[\[([^\]\n]+)\]\]/g, (match, wikiTitle) => {
+    const title = wikiTitle.trim();
+    if (!title) return match;
+    return stash(
+      `<a href="#wiki/${encodeURIComponent(title)}" class="md-link wiki-link">${escapeHtml(title)}</a>`
+    );
+  });
+
   // 3. Links: [title](url) — title keeps inline emphasis via a one-level pass
   work = work.replace(/(?<!!)\[([^\]]+)\]\(\s*([^)\s]+)(?:\s+[^)]*)?\)/g, (match, linkTitle, linkUrl) => {
     const safe = safeLinkUrl(linkUrl);

@@ -11,6 +11,7 @@ import { openAiPrivacyModal } from './ai-privacy.js';
 import { openLightbox } from './keep-lightbox.js';
 
 import { renderEditorChecklist } from './editor-checklist.js';
+import { renderBacklinksPanel } from './wiki-links.js';
 let editorAutosaveTimer = null;
 let editorLastSavedChecklistJson = '[]';
 let editorSaveInFlight = null;
@@ -587,6 +588,7 @@ export function loadMemoIntoEditor(memo) {
 
   editorLastSavedChecklistJson = JSON.stringify(memo.checklistData || []);
   renderEditorChecklist(memo, () => scheduleEditorAutosave());
+  renderBacklinksPanel(memo);
   renderEditorTags(memo.tags || []);
   syncMobileMetadataFromDesktop();
   syncMobileTagChips();
@@ -818,6 +820,7 @@ async function saveActiveMemoImpl({ quiet, outgoingSnapshot }) {
       Object.assign(activeMemo, updatedFields, { isFavorite: !!updated.isFavorite, isPinned: !!updated.isPinned });
       state.set('activeMemo', activeMemo);
       editorLastSavedChecklistJson = JSON.stringify(activeMemo.checklistData || []);
+      renderBacklinksPanel(activeMemo);
       void renderMemoAttachments(updated.id);
       editorLastSavedSnapshot = editorSnapshot();
       const favoriteButton = document.getElementById('editor-fav-btn');

@@ -24,6 +24,7 @@ import { initI18n, t, setupLanguageSwitcher } from './i18n.js';
 import { initAiChat } from './ai-chat.js';
 import { initCommandPalette } from './command-palette.js';
 import { initShortcutsHelp } from './shortcuts-help.js';
+import { initWikiLinks } from './wiki-links.js';
 
 // Re-export key orchestrators for module consumers and backward compatibility
 export { navigateTo } from './navigation.js';
@@ -138,6 +139,7 @@ async function initApp() {
   initAiChat();
   initCommandPalette();
   initShortcutsHelp();
+  initWikiLinks();
 
   renderInteractiveCalendar(currentCalYear, currentCalMonth, (range) => {
     setFilter('dueDate', range);
