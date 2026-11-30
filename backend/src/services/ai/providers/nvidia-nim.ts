@@ -52,6 +52,9 @@ function buildRequestBody(req: AdapterChatRequest, stream: boolean): string {
     messages,
     stream,
     max_tokens: req.maxOutputTokens ?? 2048,
+    // OpenAI-compatible streaming only includes a final usage chunk when
+    // explicitly asked; without it token usage is never recorded.
+    ...(stream ? { stream_options: { include_usage: true } } : {}),
   };
   if (req.thinkingEffort) {
     // NVIDIA GLM-5.3 implements low/high/max, not Pocket Diary's
@@ -98,11 +101,20 @@ async function* chat(req: AdapterChatRequest): AsyncGenerator<ProviderStreamEven
   }
 
   const parser = new SseLineParser();
+  // Usage totals (with stream_options.include_usage) arrive in a final
+  // chunk AFTER the finish_reason chunk, with an empty choices array.
+  // Returning at finish_reason — as this loop used to — discards them,
+  // so usage is accumulated and emitted when the stream truly ends.
+  let pendingFinish: string | null = null;
+  let latestUsage: { prompt_tokens?: number; completion_tokens?: number } | undefined;
   try {
     for await (const chunk of res.body) {
       for (const payload of parser.push(chunk)) {
         if (payload === '[DONE]') {
-          yield { type: 'done', finishReason: 'stop' };
+          if (latestUsage) {
+            yield { type: 'usage', inputTokens: latestUsage.prompt_tokens, outputTokens: latestUsage.completion_tokens };
+          }
+          yield { type: 'done', finishReason: pendingFinish ?? 'stop' };
           return;
         }
         let event: OpenAiCompatChunk;
@@ -125,6 +137,7 @@ async function* chat(req: AdapterChatRequest): AsyncGenerator<ProviderStreamEven
           };
           return;
         }
+        if (event.usage) latestUsage = event.usage;
         for (const choice of event.choices ?? []) {
           const delta = choice.delta;
           if (delta?.content) yield { type: 'text', delta: delta.content };
@@ -137,15 +150,12 @@ async function* chat(req: AdapterChatRequest): AsyncGenerator<ProviderStreamEven
               argumentsDelta: toolCall.function?.arguments,
             };
           }
-          if (choice.finish_reason) {
-            if (event.usage) {
-              yield { type: 'usage', inputTokens: event.usage.prompt_tokens, outputTokens: event.usage.completion_tokens };
-            }
-            yield { type: 'done', finishReason: choice.finish_reason };
-            return;
-          }
+          if (choice.finish_reason) pendingFinish = choice.finish_reason;
         }
       }
+    }
+    if (latestUsage) {
+      yield { type: 'usage', inputTokens: latestUsage.prompt_tokens, outputTokens: latestUsage.completion_tokens };
     }
     yield { type: 'done', finishReason: 'stop' };
   } catch (err) {

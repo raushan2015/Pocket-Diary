@@ -1,0 +1,77 @@
+/* AI token usage card (AI Settings dialog). Used by js/ai-usage.js. */
+
+.ai-usage-section {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.75rem 0.85rem;
+  margin: 0.9rem 0;
+  background: var(--bg-surface);
+}
+
+.ai-usage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.ai-usage-title {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.ai-usage-total {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-primary-600, #4f46e5);
+}
+
+.ai-usage-summary {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.ai-usage-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 46px;
+  margin-top: 0.55rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.ai-usage-bar {
+  flex: 1 1 0;
+  min-width: 3px;
+  background: var(--color-primary-600, #4f46e5);
+  opacity: 0.75;
+  border-radius: 2px 2px 0 0;
+}
+
+.ai-usage-model-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  padding-top: 0.45rem;
+  color: var(--text-secondary);
+}
+
+.ai-usage-model-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-usage-model-nums {
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.ai-usage-loading {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0;
+}

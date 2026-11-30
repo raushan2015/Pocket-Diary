@@ -487,6 +487,69 @@ export const aiRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
+  fastify.get('/usage', {
+    ...authenticated,
+    schema: {
+      querystring: {
+        type: 'object',
+        properties: { days: { type: 'integer', minimum: 1, maximum: 90 } },
+        additionalProperties: false,
+      },
+      ...aiMeta(
+        'AI token usage',
+        'Aggregated token usage from assistant message metadata for the signed-in user: totals, per-day and per-model breakdowns. Counts only messages where the provider reported usage.',
+        { code: 200, schema: { type: 'object', required: ['days', 'totals', 'byDay', 'byModel'], properties: { days: { type: 'integer' }, totals: { type: 'object' }, byDay: { type: 'array' }, byModel: { type: 'array' } } }, description: 'Usage summary.' }
+      ),
+    },
+  }, async (request, reply) => {
+    try {
+      const days = (request.query as { days?: number }).days ?? 30;
+      const since = Date.now() - days * 24 * 60 * 60 * 1000;
+      const rows = fastify.dbCtx.sqlite.prepare(`
+        SELECT date(m.created_at / 1000, 'unixepoch', 'localtime') AS day,
+               COALESCE(m.provider, 'unknown') AS provider,
+               COALESCE(m.model, 'unknown') AS model,
+               COUNT(*) AS requests,
+               SUM(COALESCE(json_extract(m.meta, '$.usage.inputTokens'), 0)) AS input_tokens,
+               SUM(COALESCE(json_extract(m.meta, '$.usage.outputTokens'), 0)) AS output_tokens
+        FROM ai_messages m
+        JOIN ai_conversations c ON c.id = m.conversation_id
+        WHERE c.user_id = ? AND m.role = 'assistant' AND m.created_at >= ?
+        GROUP BY day, provider, model
+        ORDER BY day ASC
+      `).all(request.user!.id, since) as Array<{ day: string; provider: string; model: string; requests: number; input_tokens: number; output_tokens: number }>;
+
+      const totals = { requests: 0, inputTokens: 0, outputTokens: 0 };
+      const byDayMap = new Map<string, { day: string; requests: number; inputTokens: number; outputTokens: number }>();
+      const byModelMap = new Map<string, { provider: string; model: string; requests: number; inputTokens: number; outputTokens: number }>();
+      for (const row of rows) {
+        totals.requests += row.requests;
+        totals.inputTokens += row.input_tokens;
+        totals.outputTokens += row.output_tokens;
+        const dayEntry = byDayMap.get(row.day) ?? { day: row.day, requests: 0, inputTokens: 0, outputTokens: 0 };
+        dayEntry.requests += row.requests;
+        dayEntry.inputTokens += row.input_tokens;
+        dayEntry.outputTokens += row.output_tokens;
+        byDayMap.set(row.day, dayEntry);
+        const key = `${row.provider} ${row.model}`;
+        const modelEntry = byModelMap.get(key) ?? { provider: row.provider, model: row.model, requests: 0, inputTokens: 0, outputTokens: 0 };
+        modelEntry.requests += row.requests;
+        modelEntry.inputTokens += row.input_tokens;
+        modelEntry.outputTokens += row.output_tokens;
+        byModelMap.set(key, modelEntry);
+      }
+      return {
+        days,
+        totals,
+        byDay: [...byDayMap.values()],
+        byModel: [...byModelMap.values()].sort((a, b) => (b.inputTokens + b.outputTokens) - (a.inputTokens + a.outputTokens)),
+      };
+    } catch (err) {
+      const mapped = mapServiceError(err);
+      return reply.status(mapped.statusCode).send(mapped.body);
+    }
+  });
+
   fastify.get('/conversations/:id', {
     ...authenticated,
     schema: {

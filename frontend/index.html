@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/command-palette.css">
   <link rel="stylesheet" href="css/wiki-links.css">
   <link rel="stylesheet" href="css/version-history.css">
+  <link rel="stylesheet" href="css/ai-usage.css">
 
   <!-- No inline <script>: the strict CSP (script-src 'self') requires all
        scripts to be same-origin files. js/api.js defaults the API base to ''
@@ -1883,6 +1884,13 @@
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" id="settings-export-btn">⬇ Export .json</button>
               </div>
+              <div class="settings-data-row">
+                <div>
+                  <div class="settings-data-title">Export as Markdown</div>
+                  <div class="settings-data-desc">Download every note as a .md file (checklists become - [ ] items) in a single .zip — readable anywhere, and re-importable here.</div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="settings-export-md-btn">⬇ Export .md (zip)</button>
+              </div>
               <div class="settings-data-row" style="flex-direction: column; align-items: stretch;">
                 <div>
                   <div class="settings-data-title">Import from Google Keep or Markdown</div>
@@ -2456,6 +2464,7 @@
           </section>
 
           <div id="ai-config-list"></div>
+          <div id="ai-usage-section" class="ai-usage-section"></div>
           <hr style="border: none; border-top: 1px solid var(--border-color); margin: 0.8rem 0;">
           <div id="ai-config-form">
             <h4 style="margin: 0 0 0.5rem; font-size: 0.9rem;" data-i18n="ai.addProvider">Add or update a provider</h4>

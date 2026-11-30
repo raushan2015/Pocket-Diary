@@ -15,6 +15,7 @@
  * manual-entry fallback stays available when listing fails.
  */
 import { api } from './api.js';
+import { renderAiUsage } from './ai-usage.js';
 import { t, tEsc } from './i18n.js';
 import { showToast, openModal, closeModal, showConfirmDialog } from './utils.js';
 
@@ -318,6 +319,7 @@ export function openAiSettingsDialog() {
   resetForm();
   void loadAntigravityStatus();
   void loadConfigs();
+  void renderAiUsage();
 }
 
 async function loadConfigs() {
