@@ -437,7 +437,7 @@ export async function handleAuthSubmit(e) {
       }
 
       state.setUser(user, workspaces, activeWorkspace);
-      showToast(t('auth.welcomeBack', { name: user.name }), 'success');
+      showToast(t('auth.welcomeBackToast', { name: user.name }), 'success');
       resetAuthForm();
       await fetchWorkspaceData();
       navigateTo('dashboard');

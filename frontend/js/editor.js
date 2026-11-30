@@ -805,9 +805,19 @@ async function saveActiveMemoImpl({ quiet, outgoingSnapshot }) {
       });
 
       const updated = res.memo;
-      state.set('activeMemo', { ...updated, isFavorite: !!updated.isFavorite, isPinned: !!updated.isPinned });
-      editorLastSavedChecklistJson = JSON.stringify(updated.checklistData || []);
-      renderEditorChecklist(state.get('activeMemo'), () => scheduleEditorAutosave());
+      // Merge the server response into the SAME activeMemo object instead
+      // of replacing it, and do NOT re-render the checklist panel here.
+      // The panel's row handlers hold this memo (and its checklistData
+      // array); rebuilding the panel after every autosave destroys the
+      // checklist input the user is typing in, steals focus to <body>,
+      // and silently swallows the rest of the sentence (reported as
+      // "autosave cut my typing in half", reproduced in a real browser).
+      // The local checklistData array is kept as-is: it is exactly what
+      // was just sent to the server.
+      const { checklistData: _serverChecklistData, ...updatedFields } = updated;
+      Object.assign(activeMemo, updatedFields, { isFavorite: !!updated.isFavorite, isPinned: !!updated.isPinned });
+      state.set('activeMemo', activeMemo);
+      editorLastSavedChecklistJson = JSON.stringify(activeMemo.checklistData || []);
       void renderMemoAttachments(updated.id);
       editorLastSavedSnapshot = editorSnapshot();
       const favoriteButton = document.getElementById('editor-fav-btn');

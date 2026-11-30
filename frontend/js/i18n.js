@@ -347,7 +347,7 @@ const en = {
     brandFeature4: 'Easy to use',
     // Toasts / alerts
     welcomeNew: 'Welcome to Pocket Diary, {name}!',
-    welcomeBack: 'Welcome back, {name}!',
+    welcomeBackToast: 'Welcome back, {name}!',
     signedOut: 'Signed out successfully',
     recoverySent: 'Password recovery sent!',
     passwordUpdated: 'Password updated successfully',
@@ -1031,7 +1031,7 @@ const ja = {
     brandFeature3: '無料プランと有料プラン',
     brandFeature4: '簡単に使える',
     welcomeNew: 'Pocket Diary へようこそ、{name}さん！',
-    welcomeBack: 'おかえりなさい、{name}さん！',
+    welcomeBackToast: 'おかえりなさい、{name}さん！',
     signedOut: 'サインアウトしました',
     recoverySent: 'パスワード復旧メールを送信しました！',
     passwordUpdated: 'パスワードを更新しました',
