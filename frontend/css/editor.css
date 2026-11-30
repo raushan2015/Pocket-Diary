@@ -595,5 +595,9 @@
 
   body:has(#view-editor.active) #view-editor {
     margin-left: 260px;
+    /* .view-container is width:100%, so the margin alone pushed the
+       editor 260px past the right edge and cut off the Details
+       inspector — shrink the width by the same amount. */
+    width: calc(100% - 260px);
   }
 }
