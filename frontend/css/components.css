@@ -1728,6 +1728,38 @@ button.calendar-day-num {
   color: var(--text-muted);
 }
 
+/* Drag handle + drop indicator for checklist reordering (keep-checklist-drag.js) */
+.keep-item-drag-handle {
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  cursor: grab;
+  opacity: 0;
+  padding: 0.1rem 0;
+  flex-shrink: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.keep-checklist-item:hover .keep-item-drag-handle {
+  opacity: 0.55;
+}
+
+.keep-item-drag-handle:active {
+  cursor: grabbing;
+}
+
+.keep-checklist-item.dragging {
+  opacity: 0.45;
+}
+
+.keep-checklist-item.drop-before {
+  box-shadow: 0 -2px 0 0 var(--color-primary-600);
+}
+
+.keep-checklist-item.drop-after {
+  box-shadow: 0 2px 0 0 var(--color-primary-600);
+}
+
 .keep-checklist-item input[type="checkbox"] {
   width: 16px;
   height: 16px;

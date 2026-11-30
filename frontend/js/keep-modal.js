@@ -10,6 +10,7 @@ import { openModal, closeModal, showToast, checkAndAddLinkPreview, extractImageF
 import { toggleSpeechRecognition } from './voice-notes.js';
 import { openPalettePopover, openReminderPopover, openCollabPopover, openLabelsPickerPopover, applyMemoCardPalette, closeKeepPopovers } from './keep-popovers.js';
 import { openKeepDrawingModal } from './keep-drawing.js';
+import { checklistDragHandleHtml, wireChecklistDrag } from './keep-checklist-drag.js';
 import { openLightbox } from './keep-lightbox.js';
 
 export let activeKeepModalMemo = null;
@@ -105,6 +106,10 @@ export function openKeepNoteModal(memo, callbacks = {}) {
 
   renderKeepModalAttachments(memo);
   renderKeepModalLinks(memo);
+  if (isChecklist && memo.id && (!memo.linkPreviews || !memo.linkPreviews.length)) {
+    const itemText = (memo.checklistData || []).map((i) => i.text || '').join('\n');
+    if (itemText) checkAndAddLinkPreview(itemText, memo, () => renderKeepModalLinks(memo));
+  }
   renderKeepModalReminderChip(memo);
   renderKeepModalCollaborators(memo);
   renderKeepModalTags(memo);
@@ -236,8 +241,13 @@ async function performKeepModalSave(quiet = true) {
     if (statusEl) statusEl.textContent = 'Saved';
     state.set('hasUnsavedChanges', false);
 
-    if (memo.noteType === 'text' && memo.content && (!memo.linkPreviews || !memo.linkPreviews.length)) {
-      checkAndAddLinkPreview(memo.content, memo, () => renderKeepModalLinks(memo));
+    if (!memo.linkPreviews || !memo.linkPreviews.length) {
+      const previewSource = memo.noteType === 'checklist'
+        ? (memo.checklistData || []).map((i) => i.text || '').join('\n')
+        : memo.content;
+      if (previewSource) {
+        checkAndAddLinkPreview(previewSource, memo, () => renderKeepModalLinks(memo));
+      }
     }
   } catch (err) {
     console.error('Save keep modal error:', err);
@@ -306,6 +316,7 @@ export function renderKeepModalChecklist(memo) {
   if (activeContainer) {
     activeContainer.innerHTML = uncompleted.map((item) => `
       <div class="keep-checklist-item" data-item-id="${escapeHtml(item.id)}">
+        ${checklistDragHandleHtml()}
         <input type="checkbox" aria-label="Toggle item">
         <input type="text" class="keep-item-input" value="${escapeHtml(item.text || '')}" placeholder="List item">
         <button type="button" class="keep-item-remove-btn" title="Delete item">✕</button>
@@ -320,6 +331,10 @@ export function renderKeepModalChecklist(memo) {
       const chk = row.querySelector('input[type="checkbox"]');
       const txt = row.querySelector('.keep-item-input');
       const rm = row.querySelector('.keep-item-remove-btn');
+      wireChecklistDrag(row, memo, () => {
+        renderKeepModalChecklist(memo);
+        scheduleKeepModalAutosave();
+      });
 
       chk?.addEventListener('change', () => {
         item.checked = chk.checked;
@@ -377,6 +392,7 @@ export function renderKeepModalChecklist(memo) {
       if (completedCount) completedCount.textContent = `${completed.length} Completed item${completed.length === 1 ? '' : 's'}`;
       completedContainer.innerHTML = completed.map((item) => `
         <div class="keep-checklist-item completed" data-item-id="${escapeHtml(item.id)}">
+          ${checklistDragHandleHtml()}
           <input type="checkbox" checked aria-label="Toggle item">
           <input type="text" class="keep-item-input" value="${escapeHtml(item.text || '')}">
           <button type="button" class="keep-item-remove-btn" title="Delete item">✕</button>
@@ -391,6 +407,10 @@ export function renderKeepModalChecklist(memo) {
         const chk = row.querySelector('input[type="checkbox"]');
         const txt = row.querySelector('.keep-item-input');
         const rm = row.querySelector('.keep-item-remove-btn');
+      wireChecklistDrag(row, memo, () => {
+        renderKeepModalChecklist(memo);
+        scheduleKeepModalAutosave();
+      });
 
         chk?.addEventListener('change', () => {
           item.checked = chk.checked;
