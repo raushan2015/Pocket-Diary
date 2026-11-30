@@ -2630,8 +2630,8 @@ button.calendar-day-num {
    ========================================================================== */
 .keep-card-select-btn {
   position: absolute;
-  top: -8px;
-  left: -8px;
+  top: 8px;
+  left: 8px;
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -2652,6 +2652,16 @@ button.calendar-day-num {
 .memo-card.is-selected .keep-card-select-btn,
 .keep-card-select-btn.active {
   opacity: 1;
+}
+
+/* While the select button is visible it occupies the card's top-left
+   corner; nudge the title right so text is never covered by it. */
+.memo-card-title {
+  transition: padding-left var(--transition-fast);
+}
+.memo-card:hover .memo-card-title,
+.memo-card.is-selected .memo-card-title {
+  padding-left: 30px;
 }
 
 .keep-card-select-btn:hover {
