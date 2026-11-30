@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isReminderRecurrence } from './reminder-recurrence.js';
 import { eq, and, sql, inArray, isNotNull, desc } from 'drizzle-orm';
 import {
   memos,
@@ -125,6 +126,7 @@ export interface FormattedMemo {
   sortOrder: number;
   dueDate: number | null;
   reminderTime: number | null;
+  reminderRecurrence: string;
   reminderLocation: string | null;
   collaborators: string[];
   checklistData: ChecklistItem[];
@@ -180,6 +182,7 @@ export interface CreateMemoInput {
   sortOrder?: number;
   dueDate?: number | null;
   reminderTime?: number | null;
+  reminderRecurrence?: string;
   reminderLocation?: string | null;
   collaborators?: string[];
   checklistData?: ChecklistItem[];
@@ -210,6 +213,7 @@ export interface UpdateMemoInput {
   sortOrder?: number;
   dueDate?: number | null;
   reminderTime?: number | null;
+  reminderRecurrence?: string;
   reminderLocation?: string | null;
   collaborators?: string[];
   checklistData?: ChecklistItem[];
@@ -345,6 +349,7 @@ function hydrateMemos(
       sortOrder: Number(m.sort_order !== undefined ? m.sort_order : (m.sortOrder || 0)),
       dueDate: m.due_date !== undefined ? m.due_date : m.dueDate,
       reminderTime: m.reminder_time !== undefined ? m.reminder_time : (m.reminderTime || null),
+      reminderRecurrence: m.reminder_recurrence !== undefined ? m.reminder_recurrence : (m.reminderRecurrence || 'none'),
       reminderLocation: m.reminder_location !== undefined ? m.reminder_location : (m.reminderLocation || null),
       collaborators: parseJson(m.collaborators, []),
       checklistData: parseJson(m.checklist_data !== undefined ? m.checklist_data : m.checklistData, []),
@@ -733,6 +738,7 @@ export function createMemo(
       sortOrder: data.sortOrder || 0,
       dueDate: dueDate ?? null,
       reminderTime: data.reminderTime ?? null,
+      reminderRecurrence: isReminderRecurrence(data.reminderRecurrence) ? data.reminderRecurrence : 'none',
       reminderLocation: data.reminderLocation ?? null,
       reminderSetBy: hasInitialReminder ? userId : null,
       collaborators: JSON.stringify(data.collaborators || []),
@@ -831,6 +837,9 @@ export function updateMemo(
   const newCategoryId = data.categoryId !== undefined ? data.categoryId : existing.category_id;
   const newDueDate = data.dueDate !== undefined ? data.dueDate : existing.due_date;
   const newReminderTime = data.reminderTime !== undefined ? data.reminderTime : existing.reminder_time;
+  const newReminderRecurrence = data.reminderRecurrence !== undefined
+    ? (isReminderRecurrence(data.reminderRecurrence) ? data.reminderRecurrence : (existing.reminder_recurrence || 'none'))
+    : (existing.reminder_recurrence || 'none');
   const newReminderLocation = data.reminderLocation !== undefined ? data.reminderLocation : existing.reminder_location;
   const newIsArchived = data.isArchived !== undefined
     ? (data.isArchived ? 1 : 0)
@@ -877,6 +886,7 @@ export function updateMemo(
         categoryId: newCategoryId,
         dueDate: newDueDate,
         reminderTime: newReminderTime,
+        reminderRecurrence: newReminderRecurrence,
         reminderLocation: newReminderLocation,
         reminderSetBy: newReminderSetBy,
         isFavorite: newIsFavorite,

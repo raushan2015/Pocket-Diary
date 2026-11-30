@@ -20,7 +20,7 @@ describe('AI schema migration (v5)', () => {
   it('creates all AI tables and the memos.ai_access column on a fresh database', () => {
     const dbCtx = createDatabase(':memory:');
     try {
-      expect(userVersion(dbCtx.sqlite)).toBe(6);
+      expect(userVersion(dbCtx.sqlite)).toBe(7);
       // v6: memo_versions carries note type + checklist data for history.
       const versionCols = dbCtx.sqlite
         .prepare('PRAGMA table_info(memo_versions)')
@@ -103,7 +103,7 @@ describe('AI schema migration (v5)', () => {
 
     runMigrations(legacy);
 
-    expect(userVersion(legacy)).toBe(6);
+    expect(userVersion(legacy)).toBe(7);
     const note = legacy.prepare('SELECT id, title, ai_access FROM memos WHERE id = ?').get(memoId) as any;
     expect(note).toBeDefined();
     expect(note.title).toBe('Legacy note'); // data preserved
@@ -118,7 +118,7 @@ describe('AI schema migration (v5)', () => {
     const dbCtx = createDatabase(':memory:');
     try {
       expect(() => runMigrations(dbCtx.sqlite)).not.toThrow();
-      expect(userVersion(dbCtx.sqlite)).toBe(6);
+      expect(userVersion(dbCtx.sqlite)).toBe(7);
     } finally {
       dbCtx.sqlite.close();
     }

@@ -20,6 +20,7 @@ export let quickCaptureDraft = {
   pendingFiles: [], // Array of { file: File, previewUrl: string, name: string }
   linkPreviews: [],
   reminderTime: null,
+  reminderRecurrence: 'none',
   color: 'default',
   theme: 'none',
   isPinned: false,
@@ -260,6 +261,7 @@ export function setupKeepQuickCapture(callbacks = {}) {
   document.getElementById('qc-clear-reminder')?.addEventListener('click', (e) => {
     e.stopPropagation();
     quickCaptureDraft.reminderTime = null;
+    quickCaptureDraft.reminderRecurrence = 'none';
     renderQuickCaptureReminderChip();
   });
 }
@@ -397,7 +399,10 @@ export function renderQuickCaptureReminderChip() {
   if (time) {
     const d = new Date(time);
     const formatted = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    textEl.textContent = formatted;
+    const recLabel = quickCaptureDraft.reminderRecurrence && quickCaptureDraft.reminderRecurrence !== 'none'
+      ? ' · ' + quickCaptureDraft.reminderRecurrence.charAt(0).toUpperCase() + quickCaptureDraft.reminderRecurrence.slice(1)
+      : '';
+    textEl.textContent = formatted + recLabel;
     chip.style.display = 'inline-flex';
     chipsRow.style.display = 'flex';
   } else {
@@ -425,6 +430,7 @@ export function resetQuickCaptureDraft() {
     pendingFiles: [],
     linkPreviews: [],
     reminderTime: null,
+    reminderRecurrence: 'none',
     color: 'default',
     theme: 'none',
     isPinned: false,
@@ -477,6 +483,7 @@ export async function saveQuickCaptureDraft() {
     checklistData: checklistData,
     linkPreviews: quickCaptureDraft.linkPreviews || [],
     reminderTime: quickCaptureDraft.reminderTime || null,
+    reminderRecurrence: quickCaptureDraft.reminderRecurrence || 'none',
     color: quickCaptureDraft.color || 'default',
     theme: quickCaptureDraft.theme || 'none',
     isPinned: !!quickCaptureDraft.isPinned,

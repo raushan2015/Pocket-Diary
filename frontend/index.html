@@ -2260,6 +2260,15 @@
       </button>
       <div class="keep-popover-divider"></div>
       <div class="keep-popover-custom-row">
+        <label for="keep-reminder-recurrence">Repeat:</label>
+        <select id="keep-reminder-recurrence" class="form-input form-input-sm">
+          <option value="none">Does not repeat</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="keep-popover-custom-row">
         <label for="keep-reminder-custom-date">Pick date & time:</label>
         <input type="datetime-local" class="form-input form-input-sm" id="keep-reminder-custom-date">
         <button type="button" class="btn btn-primary btn-sm btn-full" id="keep-reminder-save-custom">Save</button>

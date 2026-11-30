@@ -225,7 +225,7 @@ const FTS_SCHEMA_VERSION = 2;
  * ad-hoc approach. Steps stay idempotent (PRAGMA guards are kept as
  * belt-and-braces for databases that predate versioning).
  */
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 export function runMigrations(sqlite: Database.Database): void {
   // Base schema (idempotent CREATE IF NOT EXISTS statements)
@@ -533,5 +533,17 @@ CREATE INDEX IF NOT EXISTS idx_ai_access_audit_user ON ai_access_audit(user_id, 
     }
 
     sqlite.pragma('user_version = 6');
+  }
+
+  // --- Step v7 -------------------------------------------------------------
+  // memos.reminder_recurrence: 'none' (one-shot, the historical behavior)
+  // or daily / weekly / monthly for recurring reminders.
+  if (dbVersion < 7) {
+    const memoColumnsV7 = sqlite.prepare('PRAGMA table_info(memos)').all() as Array<{ name: string }>;
+    if (!memoColumnsV7.some((col) => col.name === 'reminder_recurrence')) {
+      sqlite.exec("ALTER TABLE memos ADD COLUMN reminder_recurrence TEXT NOT NULL DEFAULT 'none'");
+    }
+
+    sqlite.pragma('user_version = 7');
   }
 }

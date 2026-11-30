@@ -235,7 +235,7 @@ const memoSchema = {
   description: 'A note. All list/create/update/get/restore endpoints return this fully hydrated shape.',
   required: [
     'id', 'workspaceId', 'folderId', 'title', 'content', 'color', 'theme', 'priority', 'status',
-    'isFavorite', 'isPinned', 'isArchived', 'noteType', 'sortOrder', 'dueDate', 'reminderTime',
+    'isFavorite', 'isPinned', 'isArchived', 'noteType', 'sortOrder', 'dueDate', 'reminderTime', 'reminderRecurrence',
     'reminderLocation', 'collaborators', 'checklistData', 'linkPreviews', 'attachments',
     'categoryId', 'category', 'tags', 'version', 'createdBy', 'createdAt', 'updatedAt', 'deletedAt',
   ],
@@ -256,6 +256,7 @@ const memoSchema = {
     sortOrder: { type: 'integer', description: 'Manual card order (drag & drop).' },
     dueDate: { ...nullableInteger, description: 'Unix epoch milliseconds, or null.' },
     reminderTime: { ...nullableInteger, description: 'Unix epoch milliseconds, or null.' },
+    reminderRecurrence: { type: 'string', enum: ['none', 'daily', 'weekly', 'monthly'], description: 'Reminder repeat rule; none = one-shot.' },
     reminderLocation: { ...nullableString },
     collaborators: { type: 'array', items: { type: 'object' }, description: 'Legacy collaborator entries kept for imports.' },
     checklistData: {

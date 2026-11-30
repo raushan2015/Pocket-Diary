@@ -187,6 +187,7 @@ async function performKeepModalSave(quiet = true) {
     checklistData: memo.checklistData || [],
     linkPreviews: memo.linkPreviews || [],
     reminderTime: memo.reminderTime || null,
+    reminderRecurrence: memo.reminderRecurrence || 'none',
     collaborators: memo.collaborators || [],
     color: memo.color || 'default',
     theme: memo.theme || 'none',
@@ -547,7 +548,10 @@ export function renderKeepModalReminderChip(memo) {
   if (time) {
     const d = new Date(time);
     const formatted = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    label.textContent = formatted;
+    const recLabel = memo.reminderTime && memo.reminderRecurrence && memo.reminderRecurrence !== 'none'
+      ? ' · ' + memo.reminderRecurrence.charAt(0).toUpperCase() + memo.reminderRecurrence.slice(1)
+      : '';
+    label.textContent = formatted + recLabel;
     chip.style.display = 'inline-flex';
   } else {
     chip.style.display = 'none';
@@ -842,6 +846,7 @@ export function setupKeepModalListeners(callbacks = {}) {
     e.stopPropagation();
     if (activeKeepModalMemo) {
       activeKeepModalMemo.reminderTime = null;
+      activeKeepModalMemo.reminderRecurrence = 'none';
       renderKeepModalReminderChip(activeKeepModalMemo);
       scheduleKeepModalAutosave(true);
     }

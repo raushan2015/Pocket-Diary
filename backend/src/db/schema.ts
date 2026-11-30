@@ -123,6 +123,7 @@ export const memos = sqliteTable('memos', {
   dueDate: integer('due_date'), // Unix epoch ms
   reminderTime: integer('reminder_time'), // Unix epoch ms for specific alarm
   reminderLocation: text('reminder_location'), // Location string or geo description
+  reminderRecurrence: text('reminder_recurrence').notNull().default('none'), // none | daily | weekly | monthly
   /**
    * Audit H-2: the user who set the effective reminder
    * (COALESCE(reminder_time, due_date)). Reminders notify exactly this

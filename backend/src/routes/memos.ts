@@ -93,6 +93,7 @@ const memoBodyBaseSchema = {
     sortOrder: { type: 'integer', minimum: 0, maximum: 1000000 },
     dueDate: { type: ['integer', 'null'], minimum: 0 },
     reminderTime: { type: ['integer', 'null'], minimum: 0 },
+    reminderRecurrence: { type: 'string', enum: ['none', 'daily', 'weekly', 'monthly'] },
     reminderLocation: { type: ['string', 'null'], maxLength: 300 },
     collaborators: { type: 'array', maxItems: 50, items: { type: 'object', additionalProperties: true } },
     checklistData: {

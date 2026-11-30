@@ -3,6 +3,7 @@
  * and the server-side reminder scheduler that creates them.
  */
 import crypto from 'node:crypto';
+import { nextReminderOccurrence, isReminderRecurrence } from './reminder-recurrence.js';
 import { and, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { memos, notifications, users, workspaceMembers } from '../db/schema.js';
 import type { DatabaseContext } from '../db/index.js';
@@ -108,6 +109,27 @@ export async function scanDueReminders(
   const freshWindowMs = options.freshWindowMs ?? config.reminderFreshWindowMs;
   const appUrl = options.appUrl ?? '';
 
+  // Recurring reminders that fell outside the freshness window while the
+  // server was down: roll them forward to their next future occurrence
+  // instead of letting them die silently (they still don't notify for
+  // the missed occurrence — the anti-spam rule below is unchanged).
+  const staleRecurring = dbCtx.sqlite
+    .prepare(
+      `SELECT id, reminder_time, reminder_recurrence FROM memos
+       WHERE deleted_at IS NULL AND is_archived = 0
+         AND reminder_time IS NOT NULL
+         AND reminder_recurrence IS NOT NULL AND reminder_recurrence != 'none'
+         AND reminder_time <= ?`,
+    )
+    .all(now - freshWindowMs) as Array<{ id: string; reminder_time: number; reminder_recurrence: string }>;
+  for (const stale of staleRecurring) {
+    if (!isReminderRecurrence(stale.reminder_recurrence)) continue;
+    const next = nextReminderOccurrence(stale.reminder_time, stale.reminder_recurrence, now);
+    if (next !== stale.reminder_time) {
+      dbCtx.sqlite.prepare('UPDATE memos SET reminder_time = ? WHERE id = ?').run(next, stale.id);
+    }
+  }
+
   // Overdue-but-stale reminders (due before the freshness window): counted
   // for the warning log, never delivered (anti-spam on restart).
   const staleRow = dbCtx.sqlite
@@ -129,7 +151,7 @@ export async function scanDueReminders(
 
   const dueMemos = dbCtx.sqlite
     .prepare(
-      `SELECT m.id, m.workspace_id, m.title, m.content, m.reminder_time, m.due_date, m.created_by,
+      `SELECT m.id, m.workspace_id, m.title, m.content, m.reminder_time, m.reminder_recurrence, m.due_date, m.created_by,
               COALESCE(m.reminder_set_by, m.created_by) AS reminder_owner_id
        FROM memos m
        WHERE m.deleted_at IS NULL
@@ -144,6 +166,7 @@ export async function scanDueReminders(
     title: string;
     content: string;
     reminder_time: number | null;
+    reminder_recurrence: string | null;
     due_date: number | null;
     created_by: string;
     reminder_owner_id: string;
@@ -190,6 +213,16 @@ export async function scanDueReminders(
 
       if (insert.changes === 0) continue; // already notified for this trigger
       created++;
+
+      // Recurring reminder: advance to the next occurrence so it fires
+      // again (daily / weekly / monthly). Only reminder_time triggers
+      // recur — a bare due_date stays one-shot.
+      if (memo.reminder_time != null && isReminderRecurrence(memo.reminder_recurrence) && memo.reminder_recurrence !== 'none') {
+        const next = nextReminderOccurrence(memo.reminder_time, memo.reminder_recurrence, now);
+        if (next !== memo.reminder_time) {
+          dbCtx.sqlite.prepare('UPDATE memos SET reminder_time = ? WHERE id = ?').run(next, memo.id);
+        }
+      }
 
       // Best-effort email delivery (audit M-16: times render in the user's
       // stored IANA timezone, not the server's UTC)

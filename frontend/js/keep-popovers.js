@@ -256,14 +256,20 @@ export function openReminderPopover(anchorEl, targetMemoOrContext, onUpdate = nu
   const isQC = !targetMemoOrContext.id;
   const currentMemo = isQC ? null : targetMemoOrContext;
 
+  const recurrenceSelect = document.getElementById('keep-reminder-recurrence');
+  if (recurrenceSelect) recurrenceSelect.value = targetMemoOrContext.reminderRecurrence || 'none';
+
   const setReminder = async (timestamp) => {
+    const recurrence = document.getElementById('keep-reminder-recurrence')?.value || 'none';
     if (isQC) {
       targetMemoOrContext.reminderTime = timestamp;
+      targetMemoOrContext.reminderRecurrence = recurrence;
     } else {
       currentMemo.reminderTime = timestamp;
+      currentMemo.reminderRecurrence = recurrence;
       applyMemoReminderChip(currentMemo);
       try {
-        await api.updateMemo(currentMemo.id, { reminderTime: timestamp, version: currentMemo.version });
+        await api.updateMemo(currentMemo.id, { reminderTime: timestamp, reminderRecurrence: recurrence, version: currentMemo.version });
         currentMemo.version = (currentMemo.version || 1) + 1;
         showToast('Reminder saved', 'success', 1800);
       } catch (err) {
