@@ -1,0 +1,213 @@
+/* Version history modal: list, diff view, full-text view.
+   Used by js/version-history-view.js + editor.js showMemoHistory. */
+
+.vh-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.vh-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.vh-row:hover {
+  border-color: var(--color-primary-600, #4f46e5);
+}
+
+.vh-row.current {
+  border-color: var(--color-primary-600, #4f46e5);
+  background: var(--bg-surface-hover);
+}
+
+.vh-row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vh-row-title {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.vh-row-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 480px;
+}
+
+.vh-row-time {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.vh-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.vh-detail-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.vh-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--color-primary-600, #4f46e5);
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+}
+
+.vh-title-change {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin: 0.2rem 0 0.5rem;
+}
+
+.vh-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.vh-tab {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.vh-tab.active {
+  background: var(--color-primary-600, #4f46e5);
+  border-color: var(--color-primary-600, #4f46e5);
+  color: #fff;
+}
+
+.vh-diff-block {
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.vh-diff-caption {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--bg-surface-hover);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.vh-diff-line {
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.18rem 0.7rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+.vh-diff-line .vh-diff-sign {
+  flex: 0 0 0.8rem;
+  text-align: center;
+  font-weight: 700;
+  user-select: none;
+}
+
+.vh-diff-line.del {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--text-primary);
+}
+
+.vh-diff-line.del .vh-diff-sign { color: #dc2626; }
+
+.vh-diff-line.add {
+  background: rgba(22, 163, 74, 0.13);
+}
+
+.vh-diff-line.add .vh-diff-sign { color: #16a34a; }
+
+.vh-diff-line.change {
+  background: rgba(217, 119, 6, 0.13);
+}
+
+.vh-diff-line.change .vh-diff-sign { color: #d97706; }
+
+.vh-diff-line.same {
+  color: var(--text-muted);
+}
+
+.vh-diff-gap {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  padding: 0.15rem;
+  background: var(--bg-surface-hover);
+}
+
+.vh-none {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0.3rem 0 0.6rem;
+}
+
+.vh-full-text {
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-surface-hover);
+  padding: 0.7rem 0.85rem;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 0 0 0.6rem;
+  user-select: text;
+}
+
+.vh-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.vh-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.45rem;
+}

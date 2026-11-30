@@ -188,6 +188,8 @@ export const memoVersions = sqliteTable('memo_versions', {
   versionNumber: integer('version_number').notNull(),
   title: text('title').notNull(),
   content: text('content').notNull(),
+  noteType: text('note_type').notNull().default('text'),
+  checklistData: text('checklist_data').notNull().default('[]'), // JSON array of checklist items
   changedBy: text('changed_by')
     .notNull()
     .references(() => users.id),

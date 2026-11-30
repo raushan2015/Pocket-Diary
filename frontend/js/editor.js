@@ -12,6 +12,8 @@ import { openLightbox } from './keep-lightbox.js';
 
 import { renderEditorChecklist } from './editor-checklist.js';
 import { renderBacklinksPanel } from './wiki-links.js';
+import { parseVersionChecklist } from './version-diff.js';
+import { renderVersionListHtml, renderVersionDetailHtml, versionFullText } from './version-history-view.js';
 let editorAutosaveTimer = null;
 let editorLastSavedChecklistJson = '[]';
 let editorSaveInFlight = null;
@@ -143,46 +145,69 @@ export async function showMemoHistory() {
     await flushEditorAutosave();
     openModal('modal-history');
     const container = document.getElementById('history-versions-list');
-    if (container) container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">Loading version history...</p>';
+    if (!container) return;
+    container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">Loading version history...</p>';
 
     const result = await api.getMemoVersions(memo.id);
-    const versions = result.versions || [];
+    const versions = [...(result.versions || [])].sort((a, b) => (b.versionNumber || 0) - (a.versionNumber || 0));
+    versions.forEach((v, i) => { v._idx = i; });
 
     if (!versions.length) {
-      if (container) container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No previous revisions found for this note.</p>';
+      container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No previous revisions found for this note.</p>';
       return;
     }
 
-    if (container) {
-      container.innerHTML = versions.map((v, i) => `
-        <div style="padding: 0.85rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-            <strong style="font-size: 0.9rem;">Version ${v.versionNumber || (versions.length - i)}</strong>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">${new Date(v.createdAt).toLocaleString()}</span>
-          </div>
-          <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">${escapeHtml(v.title || 'Untitled')}</div>
-          <div style="font-size: 0.8rem; color: var(--text-secondary); max-height: 80px; overflow: hidden; text-overflow: ellipsis; white-space: pre-line; background: var(--bg-surface-hover); padding: 0.4rem; border-radius: 4px; margin-bottom: 0.5rem;">${escapeHtml((v.content || '').slice(0, 200))}${(v.content || '').length > 200 ? '...' : ''}</div>
-          <button type="button" class="btn btn-outline btn-xs" data-restore-version="${i}">Restore This Version</button>
-        </div>
-      `).join('');
+    const currentMemo = () => state.get('activeMemo') || memo;
 
-      container.querySelectorAll('[data-restore-version]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = parseInt(btn.dataset.restoreVersion, 10);
-          const selected = versions[idx];
-          if (!selected) return;
-          const body = document.getElementById('editor-body-textarea');
-          const titleInput = document.getElementById('editor-title-input');
-          if (body) body.value = selected.content || '';
-          if (titleInput) titleInput.value = selected.title || 'Untitled Memo';
-          memo.content = selected.content || '';
-          memo.title = selected.title || 'Untitled Memo';
-          scheduleEditorAutosave();
-          closeModal('modal-history');
-          showToast(`Restored version from ${new Date(selected.createdAt).toLocaleDateString()}`, 'success');
+    const showList = () => {
+      container.innerHTML = `<div class="vh-list">${renderVersionListHtml(versions, currentMemo())}</div>`;
+      container.querySelectorAll('[data-version-idx]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const selected = versions[Number(row.dataset.versionIdx)];
+          if (selected) showDetail(selected);
         });
       });
-    }
+    };
+
+    const showDetail = (selected) => {
+      container.innerHTML = renderVersionDetailHtml(selected, currentMemo());
+      container.querySelector('[data-vh-back]')?.addEventListener('click', showList);
+      container.querySelectorAll('[data-vh-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          container.querySelectorAll('[data-vh-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+          container.querySelectorAll('[data-vh-pane]').forEach((pane) => {
+            pane.style.display = pane.dataset.vhPane === tab.dataset.vhTab ? '' : 'none';
+          });
+        });
+      });
+      container.querySelector('[data-vh-copy]')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(versionFullText(selected));
+          showToast('Version text copied', 'success', 1600);
+        } catch {
+          showToast('Copy failed — open Full text and copy manually', 'error');
+        }
+      });
+      container.querySelector('[data-vh-restore]')?.addEventListener('click', () => {
+        if (!window.confirm('Restore this version? Your current state stays in history, so you can undo this.')) return;
+        const active = currentMemo();
+        const body = document.getElementById('editor-body-textarea');
+        const titleInput = document.getElementById('editor-title-input');
+        if (body) body.value = selected.content || '';
+        if (titleInput) titleInput.value = selected.title || '';
+        active.content = selected.content || '';
+        active.title = selected.title || '';
+        active.noteType = selected.noteType || active.noteType || 'text';
+        active.checklistData = parseVersionChecklist(selected).map((item) => ({ ...item }));
+        renderEditorChecklist(active, () => scheduleEditorAutosave());
+        if (typeof updateMarkdownLivePreview === 'function') updateMarkdownLivePreview();
+        scheduleEditorAutosave();
+        closeModal('modal-history');
+        showToast(`Restored version ${selected.versionNumber} from ${new Date(selected.createdAt).toLocaleString()}`, 'success');
+      });
+    };
+
+    showList();
   } catch (error) { showToast(error.message || 'Unable to load history', 'error'); }
 }
 

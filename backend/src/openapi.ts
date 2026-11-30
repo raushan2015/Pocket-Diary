@@ -318,6 +318,8 @@ const memoVersionSchema = {
     content: { type: 'string' },
     changedBy: { type: 'string', description: 'User id of the author of this revision.' },
     createdAt: { type: 'integer', description: 'Unix epoch milliseconds.' },
+    noteType: { type: 'string', description: 'Note type at this revision (text or checklist).' },
+    checklistData: { type: 'string', description: 'JSON array of checklist items at this revision.' },
   },
 };
 

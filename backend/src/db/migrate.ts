@@ -225,7 +225,7 @@ const FTS_SCHEMA_VERSION = 2;
  * ad-hoc approach. Steps stay idempotent (PRAGMA guards are kept as
  * belt-and-braces for databases that predate versioning).
  */
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 export function runMigrations(sqlite: Database.Database): void {
   // Base schema (idempotent CREATE IF NOT EXISTS statements)
@@ -516,5 +516,22 @@ CREATE INDEX IF NOT EXISTS idx_ai_access_audit_user ON ai_access_audit(user_id, 
 `);
 
     sqlite.pragma('user_version = 5');
+  }
+
+  // --- Step v6 -------------------------------------------------------------
+  // memo_versions learns note_type + checklist_data so version history
+  // covers checklist notes (items added / removed / checked), not just
+  // title and body text.
+  if (dbVersion < 6) {
+    const versionColumns = sqlite.prepare('PRAGMA table_info(memo_versions)').all() as Array<{ name: string }>;
+    const versionNames = new Set(versionColumns.map((col) => col.name));
+    if (!versionNames.has('note_type')) {
+      sqlite.exec("ALTER TABLE memo_versions ADD COLUMN note_type TEXT NOT NULL DEFAULT 'text'");
+    }
+    if (!versionNames.has('checklist_data')) {
+      sqlite.exec("ALTER TABLE memo_versions ADD COLUMN checklist_data TEXT NOT NULL DEFAULT '[]'");
+    }
+
+    sqlite.pragma('user_version = 6');
   }
 }

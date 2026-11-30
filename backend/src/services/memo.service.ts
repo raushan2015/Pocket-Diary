@@ -759,6 +759,8 @@ export function createMemo(
       versionNumber: initialVersion,
       title: title ?? '',
       content: content ?? '',
+      noteType: data.noteType || 'text',
+      checklistData: JSON.stringify(data.checklistData || []),
       changedBy: userId,
       createdAt: now,
     }).run();
@@ -905,7 +907,10 @@ export function updateMemo(
     // snapshot is written only when the content differs from the last
     // snapshot AND the last snapshot is older than the coalescing window;
     // history keeps its most recent MAX_VERSIONS_PER_MEMO entries.
-    const contentChanged = newTitle !== existing.title || newContent !== existing.content;
+    const contentChanged = newTitle !== existing.title
+      || newContent !== existing.content
+      || newChecklistData !== (existing.checklist_data || '[]')
+      || newNoteType !== (existing.note_type || 'text');
     if (contentChanged) {
       const last = tx
         .select()
@@ -914,7 +919,11 @@ export function updateMemo(
         .orderBy(desc(memoVersions.versionNumber))
         .limit(1)
         .get();
-      const sameContent = last != null && last.title === newTitle && last.content === newContent;
+      const sameContent = last != null
+        && last.title === newTitle
+        && last.content === newContent
+        && (last.checklistData || '[]') === newChecklistData
+        && (last.noteType || 'text') === newNoteType;
       const withinWindow = last != null && now - Number(last.createdAt) < VERSION_COALESCE_WINDOW_MS;
       if (!sameContent && !withinWindow) {
         tx.insert(memoVersions).values({
@@ -923,6 +932,8 @@ export function updateMemo(
           versionNumber: nextVersion,
           title: newTitle,
           content: newContent,
+          noteType: newNoteType,
+          checklistData: newChecklistData,
           changedBy: userId,
           createdAt: now,
         }).run();
