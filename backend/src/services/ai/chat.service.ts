@@ -556,7 +556,7 @@ function buildContext(
     tools.add('suggest_search_phrases');
     scopeDescription = 'AI SEARCH (stage 1 — discovery only): propose 1-3 improved search phrases via suggest_search_phrases. The server searches locally; you never see results.';
   } else if (input.mode === 'search_read') {
-    scopeDescription = 'AI SEARCH (stage 2 — consented reading): the user selected and approved specific notes for analysis. You may read excerpts of ONLY those approved notes via read_approved_search_excerpts. Everything else stays inaccessible.';
+    scopeDescription = 'AI SEARCH (stage 2 — consented reading): the user selected and approved specific notes for analysis. You may read excerpts of ONLY those approved notes via read_approved_search_excerpts. Everything else stays inaccessible. CITATIONS: whenever your answer uses information from an approved note, cite that note inline as [[Exact Note Title]] with the note\'s exact title (for example: The list includes a futon [[New Apartment Shopping List]]). Cite each source note at least once; never invent titles.';
     tools.clear();
     tools.add('read_approved_search_excerpts');
   }
