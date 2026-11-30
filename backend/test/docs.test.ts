@@ -99,6 +99,7 @@ const EXPECTED_OPERATIONS: Array<[string, string, 'public' | 'auth', string]> = 
 
   // AI assistant (handoff feature): providers, chat, search, privacy.
   ['get', '/api/v1/ai/providers', 'auth', 'AI'],
+  ['get', '/api/v1/ai/usage', 'auth', 'AI'],
   ['post', '/api/v1/ai/providers', 'auth', 'AI'],
   ['patch', '/api/v1/ai/providers/{id}', 'auth', 'AI'],
   ['delete', '/api/v1/ai/providers/{id}', 'auth', 'AI'],
