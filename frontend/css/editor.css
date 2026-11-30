@@ -506,9 +506,11 @@
 
 /* ==========================================================================
    Full-screen note editor (2026-11-30)
-   Opening a note takes the whole viewport, like Google Keep's expanded
-   note: the app navbar is hidden while editing and the writing canvas
-   fills every pixel below the toolbar. Before this, the desktop editor
+   Opening a note takes the whole viewport below the app navbar, like
+   Google Keep's expanded note, and the writing canvas fills every pixel
+   below the editor toolbar. The app navbar stays visible while editing:
+   the AI drawer button and search live there, and both users and the
+   E2E suite reach them with a note open. Before this, the desktop editor
    kept the 70px navbar, sat in a calc(100vh - 70px) box, and the textarea
    was only min-height:400px tall — long notes scrolled inside a small
    box with dead empty space underneath it (reported on the
@@ -517,14 +519,13 @@
    its metadata tray below the canvas in normal page flow.
    ========================================================================== */
 @media (min-width: 901px) {
-  body:has(#view-editor.active) .top-navbar { display: none; }
   body:has(#view-editor.active) .mobile-bottom-nav { display: none; }
 
-  #view-editor.active { height: 100dvh; }
+  #view-editor.active { height: calc(100dvh - 70px); }
 
   .editor-layout-container {
-    height: 100dvh;
-    max-height: 100dvh;
+    height: calc(100dvh - 70px);
+    max-height: calc(100dvh - 70px);
   }
 
   .editor-body-split { min-height: 0; }
@@ -570,9 +571,9 @@
     display: block;
     position: fixed;
     left: 0;
-    top: 0;
+    top: 70px;
     width: 260px;
-    height: 100dvh;
+    height: calc(100dvh - 70px);
     z-index: 40;
   }
 
@@ -586,12 +587,8 @@
     display: none;
   }
 
-  /* The sidebar normally sticks below the 70px navbar; in the editor the
-     navbar is hidden, so the rail takes the full viewport height. */
-  body:has(#view-editor.active) .app-sidebar {
-    top: 0;
-    height: 100dvh;
-  }
+  /* No .app-sidebar override needed: its base sticky rules
+     (top: 70px; height: calc(100vh - 70px)) already fit below the navbar. */
 
   body:has(#view-editor.active) #view-editor {
     margin-left: 260px;
