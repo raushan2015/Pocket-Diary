@@ -1,0 +1,14 @@
+# This installation predates the Pocket Diary rename.
+services:
+  pocket-diary:
+    environment:
+      DATABASE_PATH: /app/data/memo_manager.db
+    networks:
+      default:
+        aliases:
+          - memo-manager
+          - memo-manager-app
+volumes:
+  memo_data:
+    external: true
+    name: memo_manager_data
