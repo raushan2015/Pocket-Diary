@@ -1,0 +1,188 @@
+    <!-- ==========================================================================
+         VIEW 4: Memo Editor View
+         Source: frontend.PNG (Toolbar, Markdown Checklist, Details Inspector)
+         ========================================================================== -->
+    <main class="view-container" id="view-editor">
+      <div class="editor-layout-container" id="editor-layout-container">
+        <!-- Editor Header Bar -->
+        <div class="editor-top-bar">
+          <div class="editor-header-left">
+            <button class="editor-back-btn" id="editor-back-btn" title="Back to Dashboard">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            </button>
+            <input type="text" class="editor-title-input" id="editor-title-input" value="Untitled Memo" placeholder="Untitled Memo" aria-label="Memo title">
+            <span class="badge badge-work" id="editor-workspace-badge">Work</span>
+            <span class="editor-save-indicator" id="editor-save-indicator" role="status" aria-live="polite">Ready to save automatically</span>
+          </div>
+          <div class="editor-header-actions">
+            <button class="btn btn-outline btn-sm" id="editor-history-btn-top" type="button">History</button>
+            <!-- AI privacy control for this note -->
+            <button class="btn btn-outline btn-sm" id="editor-ai-privacy-btn" type="button" title="AI privacy" aria-label="AI privacy" data-i18n-title="ai.privacyTitle" data-i18n-aria-label="ai.privacyTitle">🔒 AI</button>
+            <!-- Pin Button -->
+            <button class="btn btn-ghost btn-icon-only" id="editor-pin-btn" title="Toggle Pin" aria-label="Pin Memo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-2l-3-3V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v7l-3 3v2z"></path></svg>
+            </button>
+            <!-- Favorite Button -->
+            <button class="btn btn-ghost btn-icon-only" id="editor-fav-btn" title="Toggle Favorite" aria-label="Favorite Memo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+            <!-- Delete / Trash Button -->
+            <button class="btn btn-ghost btn-icon-only" id="editor-delete-btn" title="Move to Trash" aria-label="Delete Memo" style="color: var(--color-red);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+            <button class="btn btn-outline btn-sm" id="editor-whiteboard-btn" type="button">Draw</button>
+            <button class="btn btn-outline btn-sm" id="editor-attach-btn" type="button">Image</button>
+            <button class="btn btn-outline btn-sm" id="editor-share-btn" type="button">Share</button>
+            <button class="btn btn-primary btn-sm" id="editor-save-btn" type="button" title="Save now. Notes also save automatically.">Save now</button>
+          </div>
+        </div>
+
+        <!-- Optimistic Concurrency Conflict Alert -->
+        <div class="editor-conflict-alert" id="editor-conflict-alert">
+          <div style="display: flex; align-items: center; gap: 0.65rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span id="editor-conflict-msg"><strong>Version Conflict:</strong> This memo was updated by another session.</span>
+          </div>
+          <button class="btn btn-sm btn-outline" id="editor-conflict-reload-btn" style="color: white; border-color: white;">Reload Latest</button>
+        </div>
+
+        <!-- Formatting Toolbar -->
+        <div class="editor-toolbar" role="toolbar" aria-label="Formatting options">
+          <button class="toolbar-btn" data-action="bold" title="Bold (⌘B)"><strong>B</strong></button>
+          <button class="toolbar-btn" data-action="italic" title="Italic (⌘I)"><em>I</em></button>
+          <button class="toolbar-btn" data-action="underline" title="Underline (⌘U)"><u>U</u></button>
+          <button class="toolbar-btn" data-action="strike" title="Strikethrough"><s>S</s></button>
+          <span class="toolbar-divider"></span>
+          <button class="toolbar-btn" data-action="h1" title="Heading 1">H1</button>
+          <button class="toolbar-btn" data-action="h2" title="Heading 2">H2</button>
+          <button class="toolbar-btn" data-action="code" title="Code Block">&lt;/&gt;</button>
+          <span class="toolbar-divider"></span>
+          <button class="toolbar-btn" data-action="bullet" title="Bulleted List">•</button>
+          <button class="toolbar-btn" data-action="numbered" title="Numbered List">1.</button>
+          <button class="toolbar-btn" data-action="checklist" title="Checklist">☑</button>
+          <button class="toolbar-btn" data-action="blockquote" title="Blockquote">”</button>
+          <button class="toolbar-btn" data-action="image" title="Attach / Insert Image" aria-label="Attach or insert image">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          </button>
+          <span class="toolbar-divider"></span>
+          <button class="toolbar-btn" data-action="undo" title="Undo (⌘Z)">⤺</button>
+          <button class="toolbar-btn" data-action="redo" title="Redo (⌘Y)">⤻</button>
+
+          <!-- Tabs: Write / Preview / Split -->
+          <div class="editor-tabs-group" id="editor-tabs-group">
+            <button type="button" class="editor-tab-btn active" id="tab-write-btn">Write</button>
+            <button type="button" class="editor-tab-btn" id="tab-preview-btn">Preview</button>
+            <button type="button" class="editor-tab-btn" id="tab-split-btn">Split</button>
+          </div>
+        </div>
+
+        <!-- Main Body: Editor Canvas + Details Inspector -->
+        <div class="editor-body-split">
+          <!-- Canvas Area (Write mode) -->
+          <div class="editor-canvas-container" id="editor-canvas-container">
+            <!-- Checklist items interactive preview -->
+            <div class="checklist-container" id="editor-checklist-container" style="display: none;"></div>
+
+            <!-- Markdown Textarea Canvas -->
+            <textarea class="editor-textarea-canvas" id="editor-body-textarea" placeholder="Start typing your memo content here... (Markdown supported)"></textarea>
+            <div class="editor-backlinks" id="editor-backlinks" style="display: none;"></div>
+          </div>
+
+          <!-- Live Markdown Preview Canvas -->
+          <div class="editor-preview-canvas markdown-preview" id="editor-preview-canvas"></div>
+
+          <!-- Touch-friendly whiteboard canvas. The drawing is inserted into the memo as an image. -->
+          <section class="whiteboard-panel" id="whiteboard-panel" aria-label="Memo whiteboard">
+            <div class="whiteboard-tools">
+              <label for="whiteboard-color">Pen</label><input id="whiteboard-color" type="color" value="#222222" aria-label="Pen color">
+              <label for="whiteboard-width">Width</label><input id="whiteboard-width" type="range" min="1" max="20" value="3" aria-label="Pen width">
+              <button class="btn btn-secondary btn-sm" id="whiteboard-undo-btn" type="button">Undo</button>
+              <button class="btn btn-secondary btn-sm" id="whiteboard-clear-btn" type="button">Clear</button>
+              <button class="btn btn-primary btn-sm" id="whiteboard-insert-btn" type="button">Insert into note</button>
+              <button class="btn btn-ghost btn-sm" id="whiteboard-close-btn" type="button">Close</button>
+            </div>
+            <canvas id="memo-whiteboard-canvas" aria-label="Draw with touch or mouse"></canvas>
+            <p>Draw with your finger or mouse. Insert saves the drawing inside this memo.</p>
+          </section>
+          <input type="file" id="memo-image-input" accept="image/*" multiple hidden>
+          <section id="editor-attachments-panel" class="editor-attachments-panel" aria-label="Attached images"></section>
+
+          <!-- Mobile metadata tray. The desktop inspector is kept for wide screens. -->
+          <div class="mobile-editor-metadata" id="mobile-editor-metadata">
+            <label for="mobile-memo-folder-select">Folder</label>
+            <select id="mobile-memo-folder-select" class="inspector-select"><option value="">No Folder</option></select>
+            <label for="mobile-memo-category-select">Category</label>
+            <select id="mobile-memo-category-select" class="inspector-select"><option value="">No Category</option></select>
+            <label for="mobile-memo-status-select">Status</label>
+            <select id="mobile-memo-status-select" class="inspector-select"><option value="draft">Draft</option><option value="pending">Pending</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="archived">Archived</option></select>
+            <label for="mobile-memo-priority-select">Priority</label>
+            <select id="mobile-memo-priority-select" class="inspector-select"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+            <label for="mobile-memo-due-date-input">Due date</label>
+            <input id="mobile-memo-due-date-input" class="inspector-input" type="date">
+            <label for="mobile-editor-new-tag-input">Tags</label>
+            <div id="mobile-editor-tags-chips" class="tags-chip-container"></div>
+            <div class="mobile-tag-add-row"><input id="mobile-editor-new-tag-input" class="inspector-input" type="text" placeholder="Add a tag"><button id="mobile-editor-add-tag-btn" class="btn btn-secondary btn-sm" type="button">Add</button></div>
+          </div>
+
+          <!-- Right: Details Metadata Inspector -->
+          <aside class="editor-details-inspector">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+              <h4 class="inspector-title">Details</h4>
+              <button type="button" class="btn btn-secondary btn-sm" id="editor-history-btn-side">History</button>
+            </div>
+
+            <div class="inspector-item">
+              <label class="inspector-label" for="memo-category-select">Category</label>
+              <select class="inspector-select" id="memo-category-select">
+                <option value="">No Category</option>
+              </select>
+            </div>
+
+            <div class="inspector-item">
+              <label class="inspector-label" for="memo-folder-select">Folder</label>
+              <select class="inspector-select" id="memo-folder-select">
+                <option value="">No Folder</option>
+              </select>
+            </div>
+
+            <div class="inspector-item">
+              <label class="inspector-label" for="memo-priority-select">Priority</label>
+              <select class="inspector-select" id="memo-priority-select">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+
+            <div class="inspector-item">
+              <label class="inspector-label" for="memo-status-select">Status</label>
+              <select class="inspector-select" id="memo-status-select">
+                <option value="draft">Draft</option>
+                <option value="pending" selected>Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="archived">Archived</option>
+              </select>
+            </div>
+
+            <div class="inspector-item">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem;">
+                <label class="inspector-label" for="memo-due-date-input" style="margin-bottom: 0;">Due Date</label>
+                <button type="button" id="memo-due-date-clear-btn" style="background: none; border: none; font-size: 0.75rem; color: var(--color-primary-600); cursor: pointer;">Clear</button>
+              </div>
+              <input type="date" class="inspector-input" id="memo-due-date-input">
+            </div>
+
+            <div class="inspector-item">
+              <label class="inspector-label">Tags</label>
+              <div class="tags-chip-container" id="editor-tags-chips"></div>
+              <div style="display: flex; gap: 0.35rem; margin-top: 0.5rem;">
+                <input type="text" class="form-input" id="editor-new-tag-input" placeholder="Add tag (Press Enter)..." style="height: 32px; font-size: 0.75rem; padding: 0 0.5rem;">
+                <button class="btn btn-secondary btn-sm" id="editor-add-tag-btn" type="button" style="padding: 0 0.65rem; height: 32px;">Add</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>

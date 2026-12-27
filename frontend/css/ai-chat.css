@@ -295,6 +295,13 @@
   font-size: 0.82rem;
   background: var(--bg-surface, #fff);
 }
+.ai-proposal-card-danger {
+  border-color: var(--danger-color, #dc2626);
+  background: color-mix(in srgb, var(--danger-color, #dc2626) 6%, var(--bg-surface, #fff));
+}
+.ai-proposal-card-danger h5 {
+  color: var(--danger-color, #dc2626);
+}
 .ai-proposal-card h5 {
   margin: 0 0 0.4rem;
   font-size: 0.85rem;

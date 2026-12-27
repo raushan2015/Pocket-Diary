@@ -1,6 +1,15 @@
 import { defineConfig } from 'vite';
-import { copyFileSync, cpSync, existsSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'path';
+
+const INCLUDE_RE = /^[ \t]*<!--\s*@include\s+(partials\/[a-z0-9_-]+\.html)\s*-->[ \t]*$/gm;
+
+function inlineHtmlPartials(html: string): string {
+  return html.replace(INCLUDE_RE, (_match, relPath: string) => {
+    const partialPath = resolve(__dirname, relPath);
+    return readFileSync(partialPath, 'utf8').replace(/\r?\n$/, '');
+  });
+}
 
 export default defineConfig({
   root: '.',
@@ -53,8 +62,8 @@ export default defineConfig({
       name: 'html-rewrite',
       enforce: 'pre',
       transformIndexHtml(html) {
-        // Replace versioned asset paths with direct paths
-        return html
+        // Inline HTML partials and replace versioned asset paths with direct paths
+        return inlineHtmlPartials(html)
           .replace(/assets\/v[^/]+\/css\//g, 'css/')
           .replace(/assets\/v[^/]+\/js\//g, 'js/');
       }

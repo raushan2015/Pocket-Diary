@@ -1248,15 +1248,15 @@ export const aiRoutes: FastifyPluginAsync = async (fastify) => {
       params: { type: 'object', required: ['id'], properties: { id: idSchema }, additionalProperties: false },
       ...aiMeta(
         'Approve and execute an AI action proposal (exactly once)',
-        'Transactional one-time execution through the existing note service with workspace write-role and optimistic-version checks. Replay returns the original result; a version conflict marks the proposal conflict and writes nothing.',
-        { code: 200, schema: { type: 'object', required: ['memo'], properties: { memo: { type: ['object', 'null'], properties: { id: { type: 'string' }, title: { type: 'string' }, workspaceId: { type: 'string' } } }, conflict: { type: ['object', 'null'], properties: { currentVersion: { type: 'integer' } } } } }, description: 'The created/updated note, or conflict info.' }
+        'Transactional one-time execution through the existing note/workspace services with RBAC and optimistic-version checks. Replay returns the original result; a version conflict marks the proposal conflict and writes nothing.',
+        { code: 200, schema: { type: 'object', required: ['memo'], properties: { memo: { type: ['object', 'null'], properties: { id: { type: 'string' }, title: { type: 'string' }, workspaceId: { type: 'string' } } }, conflict: { type: ['object', 'null'], properties: { currentVersion: { type: 'integer' } } }, actionResult: { type: ['object', 'null'], additionalProperties: true } } }, description: 'The created/updated note, destructive action result, or conflict info.' }
       ),
     },
   }, async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const result = approveProposal(fastify.dbCtx, id, request.user!.id);
-      return { memo: result.memo, conflict: result.conflict ?? null };
+      return { memo: result.memo, conflict: result.conflict ?? null, actionResult: result.actionResult ?? null };
     } catch (err) {
       const mapped = mapServiceError(err);
       return reply.status(mapped.statusCode).send(mapped.body);

@@ -1,0 +1,338 @@
+    <!-- Modal 12: Google Keep Authentic In-Place Card Editor Modal -->
+    <div class="modal-backdrop keep-note-modal-backdrop" id="modal-keep-editor" role="dialog" aria-modal="true" aria-labelledby="keep-modal-title">
+      <div class="keep-modal-card memo-color-default" id="keep-modal-card">
+        <!-- Top header: Title + Pin button -->
+        <div class="keep-modal-header">
+          <input type="text" class="keep-modal-title-input" id="keep-modal-title" placeholder="Title" maxlength="200" autocomplete="off">
+          <div class="keep-modal-header-actions">
+            <button type="button" class="keep-pin-btn" id="keep-modal-expand-btn" title="Open in full markdown editor" aria-label="Open in full editor">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+            </button>
+            <button type="button" class="keep-pin-btn" id="keep-modal-pin-btn" title="Pin note" aria-label="Pin note">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-2l-3-3V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v7l-3 3v2z"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Body Area: Text or Checklist -->
+        <div class="keep-modal-body">
+          <!-- Audit H-5: version-conflict resolution. Never silently overwrite
+               another session's edits — the user explicitly chooses. -->
+          <div class="keep-conflict-banner" id="keep-modal-conflict-banner" role="alert" style="display: none; border: 1px solid var(--color-orange-500, #f59e0b); background: rgba(245, 158, 11, 0.08); border-radius: 10px; padding: 0.7rem 0.85rem; margin-bottom: 0.6rem;">
+            <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
+              <span style="font-size: 1.1rem;" aria-hidden="true">⚠️</span>
+              <div>
+                <strong style="display: block; font-size: 0.85rem;">This note was changed in another session</strong>
+                <span id="keep-modal-conflict-text" style="font-size: 0.78rem; color: var(--text-muted); display:block; margin-top:0.15rem;">Your edits were not saved to avoid overwriting the newer version.</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm btn-primary" id="keep-conflict-keep-mine-btn">Keep my changes</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="keep-conflict-load-theirs-btn">Load latest version</button>
+            </div>
+          </div>
+          <!-- Text Mode Body -->
+          <textarea class="keep-modal-textarea" id="keep-modal-content" placeholder="Note" rows="4"></textarea>
+
+          <!-- Checklist Mode Body -->
+          <div class="keep-checklist-editor" id="keep-modal-checklist" style="display: none;">
+            <div class="keep-checklist-items" id="keep-modal-checklist-active"></div>
+            <div class="keep-checklist-add-row">
+              <span class="keep-checklist-plus">+</span>
+              <input type="text" class="keep-checklist-add-input" id="keep-modal-checklist-new-item" placeholder="List item" aria-label="Add list item">
+            </div>
+            <!-- Checklist Actions Bar -->
+            <div class="keep-checklist-actions-bar" id="keep-modal-checklist-actions-bar">
+              <button type="button" class="keep-checklist-action-btn" id="keep-modal-uncheck-all-btn" title="Uncheck all items">Uncheck all</button>
+              <button type="button" class="keep-checklist-action-btn danger" id="keep-modal-delete-checked-btn" title="Delete checked items">Delete checked</button>
+            </div>
+            <!-- Collapsible completed items -->
+            <div class="keep-checklist-completed-section" id="keep-modal-checklist-completed-section" style="display: none;">
+              <button type="button" class="keep-checklist-completed-toggle" id="keep-modal-completed-toggle">
+                <svg class="keep-caret-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                <span id="keep-modal-completed-count">1 Completed item</span>
+              </button>
+              <div class="keep-checklist-items completed" id="keep-modal-checklist-completed-items"></div>
+            </div>
+          </div>
+
+          <!-- Attachments / Drawings gallery -->
+          <div class="keep-attachments-preview-grid" id="keep-modal-attachments"></div>
+
+          <!-- Hidden Image File Input -->
+          <input type="file" id="keep-modal-file-input" accept="image/*" multiple style="display: none;">
+
+          <!-- Link Previews -->
+          <div class="keep-links-preview-container" id="keep-modal-links"></div>
+
+          <!-- Chips Container (Reminder, Labels, Collaborators) -->
+          <div class="keep-modal-chips-row" id="keep-modal-chips-row">
+            <span class="keep-chip-pill reminder" id="keep-modal-reminder-chip" style="display: none;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span id="keep-modal-reminder-label">Tomorrow, 8:00 AM</span>
+              <button type="button" class="keep-chip-clear" id="keep-modal-clear-reminder" aria-label="Remove reminder">&times;</button>
+            </span>
+            <div class="keep-collaborators-chips" id="keep-modal-collaborators"></div>
+            <div class="keep-tags-chips" id="keep-modal-tags"></div>
+          </div>
+        </div>
+
+        <!-- Footer Toolbar -->
+        <div class="keep-modal-footer">
+          <div class="keep-modal-tools">
+            <button type="button" class="keep-tool-btn" id="keep-modal-reminder-btn" title="Remind me" aria-label="Remind me">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-collab-btn" title="Collaborator" aria-label="Collaborator">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-labels-btn" title="Labels" aria-label="Labels">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-color-btn" title="Background options" aria-label="Background options">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0-9.5 13.1c.3.9 1.1 1.4 2 1.4h1.7c.6 0 1.1.5 1.1 1.1 0 .9.7 1.6 1.6 1.6h.4c5.5 0 9.7-4.5 9.7-10S17.5 2 12 2z"></path></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-image-btn" title="Add image" aria-label="Add image">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-archive-btn" title="Archive" aria-label="Archive">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-checklist-toggle-btn" title="Toggle checkboxes" aria-label="Toggle checkboxes">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-voice-btn" title="Voice typing" aria-label="Speech to text">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+            </button>
+            <button type="button" class="keep-tool-btn voice-lang-btn" id="keep-modal-voice-lang-btn" title="Voice typing language (English / 日本語)" aria-label="Choose voice typing language">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <span class="voice-lang-badge" id="keep-modal-voice-lang-badge">EN</span>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-drawing-btn" title="Add drawing" aria-label="Add drawing">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg>
+            </button>
+            <button type="button" class="keep-tool-btn" id="keep-modal-trash-btn" title="Delete note" aria-label="Delete note" style="color: var(--color-red);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </div>
+          <div class="keep-modal-actions">
+            <span class="keep-save-status" id="keep-modal-status">Saved</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="keep-modal-close-btn">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 13: Google Keep Full Drawing Pad Modal -->
+    <div class="modal-backdrop" id="modal-keep-drawing" role="dialog" aria-modal="true" aria-labelledby="keep-drawing-title">
+      <div class="modal-card keep-drawing-card">
+        <div class="modal-header">
+          <h3 class="modal-title" id="keep-drawing-title">Drawing</h3>
+          <div class="keep-drawing-controls">
+            <label for="keep-draw-color">Color</label>
+            <input type="color" id="keep-draw-color" value="#000000" aria-label="Drawing color">
+            <label for="keep-draw-width">Size</label>
+            <input type="range" id="keep-draw-width" min="1" max="30" value="4" aria-label="Stroke width">
+            <button type="button" class="btn btn-secondary btn-sm" id="keep-draw-undo">Undo</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="keep-draw-clear">Clear</button>
+            <button type="button" class="modal-close-btn" id="keep-draw-close-btn" aria-label="Close drawing">&times;</button>
+          </div>
+        </div>
+        <div class="modal-body keep-drawing-body">
+          <canvas id="keep-drawing-canvas" width="800" height="500"></canvas>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="keep-draw-cancel-btn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="keep-draw-save-btn">Insert Drawing</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 14: Google Keep Image Lightbox Fullscreen Modal -->
+    <div class="modal-backdrop keep-lightbox-backdrop" id="modal-keep-lightbox" role="dialog" aria-modal="true" aria-labelledby="keep-lightbox-title" style="display: none;">
+      <div class="keep-lightbox-container">
+        <div class="keep-lightbox-toolbar">
+          <span class="keep-lightbox-title" id="keep-lightbox-title">Image</span>
+          <div class="keep-lightbox-actions">
+            <button type="button" class="btn btn-ghost btn-icon-only" id="keep-lightbox-download-btn" title="Download image" aria-label="Download image">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon-only" id="keep-lightbox-delete-btn" title="Delete attachment" aria-label="Delete attachment" style="color: var(--color-red);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon-only modal-close-btn" id="keep-lightbox-close-btn" title="Close" aria-label="Close">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </div>
+        <div class="keep-lightbox-body">
+          <img src="" id="keep-lightbox-image" alt="Attachment" class="keep-lightbox-img">
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 15: Google Keep Edit Labels Dialog -->
+    <div class="modal-backdrop" id="modal-keep-labels" role="dialog" aria-modal="true" aria-labelledby="keep-labels-title" style="display: none;">
+      <div class="modal-card keep-labels-card">
+        <div class="modal-header">
+          <h3 class="modal-title" id="keep-labels-title">Edit labels</h3>
+          <button type="button" class="modal-close-btn" id="keep-labels-close-btn" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body keep-labels-body">
+          <div class="keep-label-create-row">
+            <button type="button" class="keep-label-btn-icon" id="keep-labels-clear-input-btn" title="Cancel" aria-label="Cancel">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <input type="text" class="keep-label-new-input" id="keep-labels-new-input" placeholder="Create new label" maxlength="50" autocomplete="off">
+            <button type="button" class="keep-label-btn-icon" id="keep-labels-create-btn" title="Create label" aria-label="Create label">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+          <div class="keep-labels-list" id="keep-labels-list"></div>
+        </div>
+        <div class="modal-footer" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-ghost btn-sm" id="keep-labels-done-btn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Bulk Selection Bar -->
+    <div class="keep-bulk-bar" id="keep-bulk-bar" style="display: none;" role="toolbar" aria-label="Bulk actions">
+      <div class="keep-bulk-left">
+        <button type="button" class="keep-bulk-btn" id="keep-bulk-clear-btn" title="Clear selection" aria-label="Clear selection">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+        <span class="keep-bulk-count" id="keep-bulk-count">0 selected</span>
+      </div>
+      <div class="keep-bulk-actions">
+        <button type="button" class="keep-bulk-btn" id="keep-bulk-pin-btn" title="Pin / Unpin notes" aria-label="Pin notes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-2l-3-3V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v7l-3 3v2z"></path></svg>
+        </button>
+        <button type="button" class="keep-bulk-btn" id="keep-bulk-color-btn" title="Change color" aria-label="Change color">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0-9.5 13.1c.3.9 1.1 1.4 2 1.4h1.7c.6 0 1.1.5 1.1 1.1 0 .9.7 1.6 1.6 1.6h.4c5.5 0 9.7-4.5 9.7-10S17.5 2 12 2z"></path></svg>
+        </button>
+        <button type="button" class="keep-bulk-btn" id="keep-bulk-archive-btn" title="Archive notes" aria-label="Archive notes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+        </button>
+        <button type="button" class="keep-bulk-btn" id="keep-bulk-trash-btn" title="Move to trash" aria-label="Delete notes" style="color: var(--color-red);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Popover: Card More Options -->
+    <!-- Voice typing language popover (English / 日本語) -->
+    <div class="keep-popover" id="keep-popover-voice-language" style="display: none;" role="menu" aria-label="Voice typing language">
+      <div class="keep-popover-label">Voice typing language</div>
+      <div class="voice-lang-list" id="voice-lang-list"></div>
+    </div>
+
+    <div class="keep-popover" id="keep-popover-more" style="display: none;">
+      <button type="button" class="keep-popover-item" id="keep-more-delete-btn">
+        <span>Delete note</span>
+      </button>
+      <button type="button" class="keep-popover-item" id="keep-more-copy-btn">
+        <span>Make a copy</span>
+      </button>
+      <button type="button" class="keep-popover-item" id="keep-more-copy-text-btn">
+        <span>Copy to clipboard</span>
+      </button>
+    </div>
+
+    <!-- Floating Popover: Reminder Presets -->
+    <div class="keep-popover" id="keep-popover-reminder" style="display: none;">
+      <div class="keep-popover-title">Reminder:</div>
+      <button type="button" class="keep-popover-item" data-reminder-preset="today">
+        <span>Later today</span><span class="keep-popover-sub">6:00 PM</span>
+      </button>
+      <button type="button" class="keep-popover-item" data-reminder-preset="tomorrow">
+        <span>Tomorrow</span><span class="keep-popover-sub">8:00 AM</span>
+      </button>
+      <button type="button" class="keep-popover-item" data-reminder-preset="next_week">
+        <span>Next week</span><span class="keep-popover-sub">Mon, 8:00 AM</span>
+      </button>
+      <div class="keep-popover-divider"></div>
+      <div class="keep-popover-custom-row">
+        <label for="keep-reminder-recurrence">Repeat:</label>
+        <select id="keep-reminder-recurrence" class="form-input form-input-sm">
+          <option value="none">Does not repeat</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="keep-popover-custom-row">
+        <label for="keep-reminder-custom-date">Pick date & time:</label>
+        <input type="datetime-local" class="form-input form-input-sm" id="keep-reminder-custom-date">
+        <button type="button" class="btn btn-primary btn-sm btn-full" id="keep-reminder-save-custom">Save</button>
+      </div>
+    </div>
+
+    <!-- Floating Popover: 12 Colors + Themes Picker -->
+    <div class="keep-popover keep-palette-popover" id="keep-popover-palette" style="display: none;">
+      <div class="keep-popover-label">Color</div>
+      <div class="keep-swatches-grid">
+        <button type="button" class="keep-swatch" data-color="default" title="Default" aria-label="Default"></button>
+        <button type="button" class="keep-swatch" data-color="red" title="Coral" aria-label="Coral" style="background:#f28b82;"></button>
+        <button type="button" class="keep-swatch" data-color="orange" title="Peach" aria-label="Peach" style="background:#fbbc04;"></button>
+        <button type="button" class="keep-swatch" data-color="yellow" title="Sand" aria-label="Sand" style="background:#fff475;"></button>
+        <button type="button" class="keep-swatch" data-color="green" title="Mint" aria-label="Mint" style="background:#ccff90;"></button>
+        <button type="button" class="keep-swatch" data-color="teal" title="Sage" aria-label="Sage" style="background:#a7ffeb;"></button>
+        <button type="button" class="keep-swatch" data-color="blue" title="Fog" aria-label="Fog" style="background:#cbf0f8;"></button>
+        <button type="button" class="keep-swatch" data-color="darkblue" title="Storm" aria-label="Storm" style="background:#aecbfa;"></button>
+        <button type="button" class="keep-swatch" data-color="purple" title="Dusk" aria-label="Dusk" style="background:#d7aefb;"></button>
+        <button type="button" class="keep-swatch" data-color="pink" title="Blossom" aria-label="Blossom" style="background:#fdcfe8;"></button>
+        <button type="button" class="keep-swatch" data-color="brown" title="Clay" aria-label="Clay" style="background:#e6c9a8;"></button>
+        <button type="button" class="keep-swatch" data-color="gray" title="Chalk" aria-label="Chalk" style="background:#e8eaed;"></button>
+      </div>
+      <div class="keep-popover-label" style="margin-top: 8px;">Theme</div>
+      <div class="keep-themes-grid">
+        <button type="button" class="keep-theme-pill" data-theme="none">None</button>
+        <button type="button" class="keep-theme-pill" data-theme="grocery">🛒 Groceries</button>
+        <button type="button" class="keep-theme-pill" data-theme="food">🍔 Food</button>
+        <button type="button" class="keep-theme-pill" data-theme="music">🎵 Music</button>
+        <button type="button" class="keep-theme-pill" data-theme="recipes">🍲 Recipes</button>
+        <button type="button" class="keep-theme-pill" data-theme="places">✈️ Places</button>
+        <button type="button" class="keep-theme-pill" data-theme="celebration">🎉 Celebration</button>
+      </div>
+    </div>
+
+    <!-- Floating Popover: Labels Picker (Keep modal & Quick capture) -->
+    <div class="keep-popover keep-labels-popover" id="keep-popover-labels" style="display: none;">
+      <div class="keep-popover-title">Labels</div>
+      <div class="keep-labels-picker-list" id="keep-labels-picker-list"></div>
+      <div class="keep-popover-divider"></div>
+      <div class="keep-labels-picker-create">
+        <input type="text" id="keep-labels-picker-new-input" class="form-input form-input-sm" placeholder="Create new label" maxlength="50" autocomplete="off">
+        <button type="button" class="btn btn-primary btn-sm" id="keep-labels-picker-create-btn">Create</button>
+      </div>
+    </div>
+
+    <!-- Floating Popover: Collaborators -->
+    <div class="keep-popover" id="keep-popover-collab" style="display: none;">
+      <div class="keep-popover-title">Collaborators</div>
+      <div class="keep-collab-list" id="keep-popover-collab-list"></div>
+      <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+        <input type="email" class="form-input form-input-sm" id="keep-collab-email-input" placeholder="Person or email to share with" style="flex: 1;">
+        <button type="button" class="btn btn-primary btn-sm" id="keep-collab-add-btn">Add</button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Bar Container (styled via CSS) -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" style="display: none;" aria-label="Mobile Navigation">
+      <button class="mobile-nav-item active" id="mob-nav-home" aria-label="Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Home</span></button>
+      <button class="mobile-nav-item" id="mob-nav-calendar" aria-label="Calendar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>Calendar</span></button>
+      <button class="mobile-nav-item" id="mob-nav-tags" aria-label="Tags"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg><span>Tags</span></button>
+      <button class="mobile-nav-item" id="mob-nav-profile" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Profile</span></button>
+    </nav>
+
+    <!-- Mobile Drawer Overlay -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Mobile floating create action. Navigation stays in the existing drawer/sidebar. -->
+    <button class="mobile-create-fab" id="mob-nav-create" type="button" aria-label="Create note" title="Create note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+    </button>
+
+    <!-- Global Toasts Container -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>

@@ -33,6 +33,7 @@ RUN npm ci
 
 COPY frontend/vite.config.ts ./
 COPY frontend/index.html ./
+COPY frontend/partials ./partials
 COPY frontend/design-tokens.json ./
 COPY frontend/scripts ./scripts
 COPY frontend/css ./css
@@ -65,10 +66,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Antigravity CLI (`agy`) system-wide for Google Subscription AI chat
-RUN HOME=/tmp/agy-install-home bash -c 'curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin' \
-    && rm -rf /tmp/agy-install-home \
-    && chmod 755 /usr/local/bin/agy
+# Install pinned Antigravity CLI (`agy`) release with SHA-512 verification
+# (never pipes an unpinned remote script into bash)
+ARG AGY_RELEASE=1.6.4-4620199824064512
+ARG AGY_SHA512_AMD64=ec5844c3130cd78b9ccdb10ec9bf6f6ec960933b4cc3efe7c23c6a80b4635591d2a4b3cc9d8e25c5afe0b60adddca3452cbea67112bade42f09240ad5e1d3272
+ARG AGY_SHA512_ARM64=4ccca64dd7eb8aafcc0513350f4d7f3b46c71c2a71751eca329a0c492b4c59fe627d9e741786dcba0fb02c70143747392eb1380573ce0629690868afee409265
+RUN set -eu \
+    && arch="$(dpkg --print-architecture)" \
+    && case "$arch" in \
+         amd64) agy_path="linux-x64/cli_linux_x64.tar.gz"; agy_sha512="$AGY_SHA512_AMD64" ;; \
+         arm64) agy_path="linux-arm/cli_linux_arm64.tar.gz"; agy_sha512="$AGY_SHA512_ARM64" ;; \
+         *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; \
+       esac \
+    && tmpdir="$(mktemp -d)" \
+    && curl -fsSL "https://storage.googleapis.com/antigravity-public/antigravity-cli/${AGY_RELEASE}/${agy_path}" -o "${tmpdir}/agy.tar.gz" \
+    && echo "${agy_sha512}  ${tmpdir}/agy.tar.gz" | sha512sum -c - \
+    && tar -xzf "${tmpdir}/agy.tar.gz" -C "${tmpdir}" antigravity \
+    && install -m 0755 "${tmpdir}/antigravity" /usr/local/bin/agy \
+    && rm -rf "${tmpdir}"
 
 ENV NODE_ENV=production \
     PORT=8080 \

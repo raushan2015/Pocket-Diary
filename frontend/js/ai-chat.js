@@ -34,11 +34,24 @@ const CONV_KEY = 'pd_ai_conversation';
 const THINKING_KEY = 'pd_ai_thinking_effort';
 const FULL_CONTROL_KEY = 'pd_ai_full_control';
 
+const DESTRUCTIVE_PROPOSAL_ACTIONS = new Set([
+  'permanent_delete_note',
+  'empty_trash',
+  'remove_member',
+  'transfer_ownership',
+  'leave_workspace',
+  'delete_attachment',
+]);
+
+function isDestructiveProposal(action) {
+  return DESTRUCTIVE_PROPOSAL_ACTIONS.has(action);
+}
+
 function isFullControlEnabled() {
   try {
-    return localStorage.getItem(FULL_CONTROL_KEY) !== 'false';
+    return localStorage.getItem(FULL_CONTROL_KEY) === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -670,6 +683,8 @@ async function attachProposals(assistantMessage) {
         renderProposalCard(proposal);
       } else if (proposal.status === 'executed' && proposal.resultMemoId) {
         renderProposalDone(proposalId, proposal.resultMemoId, proposal.payload?.title);
+      } else if (proposal.status === 'executed' && isDestructiveProposal(proposal.action)) {
+        renderDestructiveProposalDone(proposalId, proposal.payload?.title);
       }
     } catch { /* non-fatal */ }
   }
@@ -694,12 +709,15 @@ function renderProposalCard(proposal) {
   const container = messagesContainer();
   if (!container) return;
   const card = document.createElement('div');
-  card.className = 'ai-proposal-card';
+  const isDestructive = isDestructiveProposal(proposal.action);
+  card.className = isDestructive ? 'ai-proposal-card ai-proposal-card-danger' : 'ai-proposal-card';
   card.dataset.proposalId = proposal.id;
   const title = proposal.payload?.title || t('ai.untitled');
   const isUpdate = proposal.action === 'update';
   const heading = document.createElement('h5');
-  heading.textContent = isUpdate ? t('ai.proposalUpdateTitle') : t('ai.proposalCreateTitle');
+  heading.textContent = isDestructive
+    ? t('ai.proposalDestructiveTitle')
+    : isUpdate ? t('ai.proposalUpdateTitle') : t('ai.proposalCreateTitle');
   card.appendChild(heading);
   const titleLine = document.createElement('div');
   titleLine.style.fontWeight = '600';
@@ -722,8 +740,10 @@ function renderProposalCard(proposal) {
   actions.className = 'ai-proposal-actions';
   const approveBtn = document.createElement('button');
   approveBtn.type = 'button';
-  approveBtn.className = 'btn btn-primary btn-sm';
-  approveBtn.textContent = isUpdate ? t('ai.proposalApply') : t('ai.proposalCreate');
+  approveBtn.className = isDestructive ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm';
+  approveBtn.textContent = isDestructive
+    ? t('ai.proposalConfirmDestructive')
+    : isUpdate ? t('ai.proposalApply') : t('ai.proposalCreate');
   approveBtn.addEventListener('click', async () => {
     approveBtn.disabled = true;
     const res = await apiCall(`/api/v1/ai/proposals/${proposal.id}/approve`, { method: 'POST' });
@@ -732,6 +752,10 @@ function renderProposalCard(proposal) {
       if (memoId) {
         renderProposalDone(proposal.id, memoId, title);
         showToast(t('ai.noteSaved'), 'success');
+        await broadcastMemosChanged();
+      } else if (res.data.actionResult) {
+        renderDestructiveProposalDone(proposal.id, title);
+        showToast(t('ai.proposalActionCompleted'), 'success');
         await broadcastMemosChanged();
       } else {
         showToast(t('ai.proposalConflict'), 'error');
@@ -763,6 +787,21 @@ function renderProposalCard(proposal) {
   actions.appendChild(approveBtn);
   actions.appendChild(rejectBtn);
   card.appendChild(actions);
+  container.appendChild(card);
+  scrollToBottom();
+}
+
+function renderDestructiveProposalDone(proposalId, title) {
+  document.querySelector(`[data-proposal-id="${proposalId}"]`)?.remove();
+  const container = messagesContainer();
+  if (!container) return;
+  const card = document.createElement('div');
+  card.className = 'ai-proposal-card';
+  card.dataset.proposalDone = proposalId;
+  const status = document.createElement('div');
+  status.className = 'ai-proposal-status';
+  status.textContent = `✓ ${t('ai.proposalDestructiveDone')}: ${title || ''}`;
+  card.appendChild(status);
   container.appendChild(card);
   scrollToBottom();
 }

@@ -58,9 +58,20 @@ const DENIED_FILES = new Set([
   '.env', '.env.example', '.gitignore',
 ]);
 
+const INCLUDE_RE = /^[ \t]*<!--\s*@include\s+(partials\/[a-z0-9_-]+\.html)\s*-->[ \t]*$/gm;
+
+function inlineHtmlPartials(html) {
+  return html.replace(INCLUDE_RE, (_match, relPath) => {
+    const partialPath = path.join(__dirname, relPath);
+    return fs.readFileSync(partialPath, 'utf8').replace(/\r?\n$/, '');
+  });
+}
+
 function isDeniedPath(filePath) {
   const rel = path.relative(__dirname, filePath);
   if (rel.startsWith('..') || path.isAbsolute(rel)) return true;
+  const firstSegment = rel.split(path.sep)[0];
+  if (firstSegment === 'partials') return true;
   const base = path.basename(rel);
   if (DENIED_FILES.has(base) || base.startsWith('.env')) return true;
   return false;
@@ -158,7 +169,7 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(targetPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-    fs.readFile(targetPath, (readErr, content) => {
+    fs.readFile(targetPath, (readErr, rawContent) => {
       if (readErr) {
         res.writeHead(404, { 'Content-Type': 'text/plain', ...SECURITY_HEADERS });
         res.end('Not Found');
@@ -166,13 +177,27 @@ const server = http.createServer((req, res) => {
       }
 
       const isHtml = ext === '.html' || !ext;
+      let content = rawContent;
+      if (isHtml && path.basename(targetPath) === 'index.html') {
+        const htmlStr = rawContent.toString('utf8');
+        if (htmlStr.includes('@include partials/')) {
+          try {
+            content = Buffer.from(inlineHtmlPartials(htmlStr), 'utf8');
+          } catch (includeErr) {
+            console.error('Failed to inline HTML partial:', includeErr.message);
+            res.writeHead(500, { 'Content-Type': 'text/plain', ...SECURITY_HEADERS });
+            res.end('Internal Server Error');
+            return;
+          }
+        }
+      }
       const headers = {
         ...SECURITY_HEADERS,
         'Content-Type': contentType,
         // Cacheable asset fingerprinting: HTML revalidates every time; static
         // assets may be reused briefly. ETag lets the browser revalidate.
         'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=300',
-        ETag: `"${stats.size.toString(16)}-${stats.mtimeMs.toString(16)}"`,
+        ETag: `"${content.length.toString(16)}-${stats.mtimeMs.toString(16)}"`,
         Vary: 'Accept-Encoding',
       };
 

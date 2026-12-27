@@ -9,24 +9,46 @@
  * never approves anything.
  */
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { and, eq } from 'drizzle-orm';
 import { aiActionProposals } from '../../db/schema.js';
 import type { DatabaseContext } from '../../db/index.js';
 import {
   createMemo,
   updateMemo,
+  deleteMemo,
+  emptyTrash,
   MemoConflictError,
   MemoNotFoundError,
   ValidationError as MemoValidationError,
   type ChecklistItem,
 } from '../memo.service.js';
-import { verifyWorkspaceMembership } from '../workspace.service.js';
-import { audit } from './privacy.service.js';
+import {
+  verifyWorkspaceMembership,
+  removeWorkspaceMember,
+  transferWorkspaceOwnership,
+  leaveWorkspace,
+} from '../workspace.service.js';
+import { audit, revokeGrantsForMemo } from './privacy.service.js';
 
 export const PROPOSAL_TTL_MS = 30 * 60 * 1000;
 
-export type ProposalAction = 'create' | 'update';
+export const DESTRUCTIVE_PROPOSAL_ACTIONS = [
+  'permanent_delete_note',
+  'empty_trash',
+  'remove_member',
+  'transfer_ownership',
+  'leave_workspace',
+  'delete_attachment',
+] as const;
+
+export type DestructiveProposalAction = (typeof DESTRUCTIVE_PROPOSAL_ACTIONS)[number];
+export type ProposalAction = 'create' | 'update' | DestructiveProposalAction;
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'conflict';
+
+export function isDestructiveProposalAction(action: string): action is DestructiveProposalAction {
+  return (DESTRUCTIVE_PROPOSAL_ACTIONS as readonly string[]).includes(action);
+}
 
 export interface ProposalPayload {
   title: string;
@@ -34,6 +56,8 @@ export interface ProposalPayload {
   tags?: string[];
   checklistData?: ChecklistItem[];
   noteType?: string;
+  targetUserId?: string;
+  attachmentId?: string;
 }
 
 export interface ProposalRecord {
@@ -94,7 +118,13 @@ export function validateProposalPayload(raw: unknown): ProposalPayload {
     });
   }
   const noteType = obj.noteType === 'checklist' ? 'checklist' : obj.noteType === 'text' ? 'text' : undefined;
-  return { title, content, tags, checklistData, noteType };
+  const targetUserId = typeof obj.targetUserId === 'string' && obj.targetUserId.trim()
+    ? obj.targetUserId.trim().slice(0, 64)
+    : undefined;
+  const attachmentId = typeof obj.attachmentId === 'string' && obj.attachmentId.trim()
+    ? obj.attachmentId.trim().slice(0, 64)
+    : undefined;
+  return { title, content, tags, checklistData, noteType, targetUserId, attachmentId };
 }
 
 export function createProposal(
@@ -109,12 +139,20 @@ export function createProposal(
     payload: unknown;
   }
 ): ProposalRecord {
-  if (input.action === 'update') {
+  if (input.action === 'update' || input.action === 'permanent_delete_note') {
     if (!input.targetNoteId || typeof input.targetNoteId !== 'string') {
-      throw new ProposalError('invalid_payload', 'An update proposal requires targetNoteId');
+      throw new ProposalError('invalid_payload', `A ${input.action} proposal requires targetNoteId`);
     }
   }
   const payload = validateProposalPayload(input.payload);
+  if (input.action === 'remove_member' || input.action === 'transfer_ownership') {
+    if (!payload.targetUserId) {
+      throw new ProposalError('invalid_payload', `A ${input.action} proposal requires targetUserId`);
+    }
+  }
+  if (input.action === 'delete_attachment' && !payload.attachmentId) {
+    throw new ProposalError('invalid_payload', 'A delete_attachment proposal requires attachmentId');
+  }
   const id = crypto.randomUUID();
   const now = Date.now();
   dbCtx.db.insert(aiActionProposals).values({
@@ -169,13 +207,30 @@ export interface ApproveResult {
   proposal: ProposalRecord;
   memo: { id: string; title: string; workspaceId: string } | null;
   conflict?: { currentVersion: number };
+  actionResult?: Record<string, unknown>;
+}
+
+function verifyRoleForProposal(dbCtx: DatabaseContext, userId: string, proposal: ProposalRecord): void {
+  switch (proposal.action) {
+    case 'transfer_ownership':
+      verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId, ['owner']);
+      return;
+    case 'remove_member':
+      verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId, ['owner', 'admin']);
+      return;
+    case 'leave_workspace':
+      verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId);
+      return;
+    default:
+      verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId, ['owner', 'admin', 'editor']);
+  }
 }
 
 /**
  * Approve + execute exactly once. Transactional status transition
  * pending -> executed prevents replay; an expired/conflicted proposal fails
- * without writing. The acting user must still hold workspace write
- * permission — viewers can never approve an execution.
+ * without writing. The acting user must still hold the required workspace
+ * role — viewers can never approve a write or destructive execution.
  */
 export function approveProposal(
   dbCtx: DatabaseContext,
@@ -186,14 +241,19 @@ export function approveProposal(
   if (!proposal) throw new ProposalError('not_found', 'Proposal not found', 404);
   if (proposal.userId !== userId) throw new ProposalError('forbidden', 'Not your proposal', 403);
 
-  // Write permission is re-checked at approval time (role may have changed).
-  verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId, ['owner', 'admin', 'editor']);
+  // Permission is re-checked at approval time (role may have changed).
+  verifyRoleForProposal(dbCtx, userId, proposal);
 
   const now = Date.now();
   if (proposal.status !== 'pending') {
     // Idempotent replay of a successful approval returns the same result.
-    if (proposal.status === 'executed' && proposal.resultMemoId) {
-      return { proposal, memo: { id: proposal.resultMemoId, title: proposal.payload.title, workspaceId: proposal.workspaceId } };
+    if (proposal.status === 'executed') {
+      if (proposal.resultMemoId) {
+        return { proposal, memo: { id: proposal.resultMemoId, title: proposal.payload.title, workspaceId: proposal.workspaceId } };
+      }
+      if (isDestructiveProposalAction(proposal.action)) {
+        return { proposal, memo: null, actionResult: { action: proposal.action, status: 'executed' } };
+      }
     }
     throw new ProposalError('invalid_status', `Proposal is ${proposal.status}`, 409);
   }
@@ -231,23 +291,107 @@ export function approveProposal(
       return { proposal: getProposal(dbCtx, proposalId)!, memo: { id: memo.id, title: memo.title, workspaceId: memo.workspaceId } };
     }
 
-    // update
-    const memo = updateMemo(
-      dbCtx,
-      proposal.targetNoteId!,
-      proposal.workspaceId,
-      {
-        title: proposal.payload.title !== undefined ? proposal.payload.title : undefined,
-        content: proposal.payload.content !== undefined ? proposal.payload.content : undefined,
-        tags: proposal.payload.tags,
-        checklistData: proposal.payload.checklistData,
-        version: proposal.expectedNoteVersion ?? undefined,
-      },
-      userId
-    );
-    dbCtx.sqlite.prepare('UPDATE ai_action_proposals SET result_memo_id = ?, updated_at = ? WHERE id = ?').run(memo.id, Date.now(), proposalId);
-    audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', memo.id, null, 0);
-    return { proposal: getProposal(dbCtx, proposalId)!, memo: { id: memo.id, title: memo.title, workspaceId: memo.workspaceId } };
+    if (proposal.action === 'update') {
+      const memo = updateMemo(
+        dbCtx,
+        proposal.targetNoteId!,
+        proposal.workspaceId,
+        {
+          title: proposal.payload.title !== undefined ? proposal.payload.title : undefined,
+          content: proposal.payload.content !== undefined ? proposal.payload.content : undefined,
+          tags: proposal.payload.tags,
+          checklistData: proposal.payload.checklistData,
+          version: proposal.expectedNoteVersion ?? undefined,
+        },
+        userId
+      );
+      dbCtx.sqlite.prepare('UPDATE ai_action_proposals SET result_memo_id = ?, updated_at = ? WHERE id = ?').run(memo.id, Date.now(), proposalId);
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', memo.id, null, 0);
+      return { proposal: getProposal(dbCtx, proposalId)!, memo: { id: memo.id, title: memo.title, workspaceId: memo.workspaceId } };
+    }
+
+    if (proposal.action === 'permanent_delete_note') {
+      const memoId = proposal.targetNoteId!;
+      deleteMemo(dbCtx, memoId, proposal.workspaceId, true);
+      revokeGrantsForMemo(dbCtx, memoId);
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', memoId, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: { action: 'permanent_delete_note', memoId, status: 'permanently_deleted' },
+      };
+    }
+
+    if (proposal.action === 'empty_trash') {
+      const purged = emptyTrash(dbCtx, proposal.workspaceId);
+      for (const filePath of purged.attachmentPaths) {
+        try {
+          fs.unlinkSync(filePath);
+        } catch {
+          // ignore missing files
+        }
+      }
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', null, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: { action: 'empty_trash', deletedCount: purged.deletedCount, status: 'trash_emptied' },
+      };
+    }
+
+    if (proposal.action === 'remove_member') {
+      const targetUserId = proposal.payload.targetUserId!;
+      removeWorkspaceMember(dbCtx.db, userId, proposal.workspaceId, targetUserId);
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', null, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: { action: 'remove_member', workspaceId: proposal.workspaceId, removedUserId: targetUserId },
+      };
+    }
+
+    if (proposal.action === 'transfer_ownership') {
+      const targetUserId = proposal.payload.targetUserId!;
+      const transferred = transferWorkspaceOwnership(dbCtx.db, userId, proposal.workspaceId, targetUserId);
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', null, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: { action: 'transfer_ownership', ...transferred },
+      };
+    }
+
+    if (proposal.action === 'leave_workspace') {
+      leaveWorkspace(dbCtx.db, userId, proposal.workspaceId);
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', null, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: { action: 'leave_workspace', workspaceId: proposal.workspaceId, status: 'left' },
+      };
+    }
+
+    if (proposal.action === 'delete_attachment') {
+      const attachmentId = proposal.payload.attachmentId!;
+      const row = dbCtx.sqlite
+        .prepare('SELECT id, memo_id as memoId, file_name as fileName, storage_path as storagePath FROM attachments WHERE id = ? AND workspace_id = ?')
+        .get(attachmentId, proposal.workspaceId) as { id: string; memoId: string; fileName: string; storagePath: string } | undefined;
+      if (!row) throw new ProposalError('not_found', 'Attachment not found', 404);
+      dbCtx.sqlite.prepare('DELETE FROM attachments WHERE id = ? AND workspace_id = ?').run(row.id, proposal.workspaceId);
+      try {
+        fs.unlinkSync(row.storagePath);
+      } catch {
+        // ignore missing file
+      }
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', row.memoId, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: { action: 'delete_attachment', deletedAttachmentId: row.id, fileName: row.fileName },
+      };
+    }
+
+    throw new ProposalError('invalid_payload', `Unsupported proposal action: ${proposal.action}`, 400);
   } catch (err) {
     // Roll the claim back to a terminal state so it cannot be replayed, but
     // do NOT overwrite anything: on a version conflict the note is untouched
