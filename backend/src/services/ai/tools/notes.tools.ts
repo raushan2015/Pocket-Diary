@@ -71,12 +71,18 @@ export async function executeListNotes(args: Record<string, unknown>, context: T
   const notes = listed.memos.map((m) => {
     const aiAccess = getNoteAiAccess(context.dbCtx, m.id, workspaceId);
     const blocked = aiAccess === 'blocked';
+    const hasGrant = !blocked && findLiveNoteGrant(m.id, null, context) !== null;
+    const canRevealMetadata = !blocked && hasGrant;
     return {
       id: m.id,
-      title: blocked ? '[Blocked Note]' : scanAndRedactSecrets(m.title || 'Untitled').text,
+      title: blocked
+        ? '[Blocked Note]'
+        : canRevealMetadata
+          ? scanAndRedactSecrets(m.title || 'Untitled').text
+          : '[Protected Note — grant required]',
       folderId: m.folderId,
       categoryId: m.categoryId,
-      tags: blocked ? [] : m.tags,
+      tags: canRevealMetadata ? m.tags : [],
       status: m.status,
       priority: m.priority,
       color: m.color,
@@ -86,8 +92,9 @@ export async function executeListNotes(args: Record<string, unknown>, context: T
       isArchived: m.isArchived,
       dueDate: m.dueDate,
       reminderTime: m.reminderTime,
-      reminderLocation: blocked ? null : m.reminderLocation,
+      reminderLocation: canRevealMetadata ? m.reminderLocation : null,
       aiAccess,
+      metadataWithheld: !canRevealMetadata,
       version: m.version,
       deletedAt: m.deletedAt,
       updatedAt: m.updatedAt,
@@ -122,12 +129,18 @@ export async function executeSearchNotes(args: Record<string, unknown>, context:
     page: result.page,
     limit: result.limit,
     hits: result.hits.map((h) => {
-      const hasGrant = h.eligibility !== 'blocked' && findLiveNoteGrant(h.id, null, context) !== null;
+      const blocked = h.eligibility === 'blocked';
+      const hasGrant = !blocked && findLiveNoteGrant(h.id, null, context) !== null;
       return {
         id: h.id,
-        title: h.eligibility === 'blocked' ? '[Blocked Note]' : scanAndRedactSecrets(h.title).text,
+        title: blocked
+          ? '[Blocked Note]'
+          : hasGrant
+            ? scanAndRedactSecrets(h.title).text
+            : '[Protected Note — grant required]',
         snippet: hasGrant ? scanAndRedactSecrets(h.snippet).text : '',
         eligibility: h.eligibility,
+        metadataWithheld: !hasGrant,
         updatedAt: h.updatedAt,
       };
     }),

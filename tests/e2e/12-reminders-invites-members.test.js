@@ -202,8 +202,8 @@ test('User Journey 12: Server Reminders (bell + notifications), Invitations, Mem
       }
     }, { wsId });
 
-    await page.click('#dashboard-refresh-btn');
-    await page.waitForTimeout(1500);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('#memos-grid-container [data-memo-id]', { timeout: 10000 });
 
     // First page loads 100; the load-more row offers the remaining notes
     const loadedCount1 = await page.evaluate(() => document.querySelectorAll('#memos-grid-container [data-memo-id]').length);

@@ -2,17 +2,16 @@
  * Workspace, invite, attachment, export, folder, category, and tag handlers
  * for Pocket Diary AI tools.
  */
-import { config, resolveAppUrl } from '../../../config.js';
+import { config } from '../../../config.js';
 import {
   verifyWorkspaceMembership,
   createWorkspace,
-  changeMemberRole,
 } from '../../workspace.service.js';
 import type { ChecklistItem } from '../../memo.service.js';
 import { listFolders, createFolder, updateFolder, deleteFolder } from '../../folder.service.js';
 import { listCategories, createCategory, updateCategory, deleteCategory } from '../../category.service.js';
 import { listTags, createTag, renameTag, deleteTag } from '../../tag.service.js';
-import { createInvite, listInvites, revokeInvite } from '../../invite.service.js';
+import { listInvites, revokeInvite } from '../../invite.service.js';
 import { exportWorkspaceData } from '../../migration.service.js';
 import {
   audit,
@@ -149,10 +148,16 @@ export async function executeManageWorkspaces(args: Record<string, unknown>, con
       .slice(0, 40)
       .map((ev) => {
         if (ev.type === 'note_edited' || ev.type === 'note_created') {
-          const blocked = getNoteAiAccess(context.dbCtx, ev.targetId, workspaceId) === 'blocked';
+          const aiAccess = getNoteAiAccess(context.dbCtx, ev.targetId, workspaceId);
+          const blocked = aiAccess === 'blocked';
+          const hasGrant = !blocked && findLiveNoteGrant(ev.targetId, null, context) !== null;
           return {
             ...ev,
-            detail: blocked ? '[Blocked Note]' : scanAndRedactSecrets(ev.detail || 'Untitled').text,
+            detail: blocked
+              ? '[Blocked Note]'
+              : hasGrant
+                ? scanAndRedactSecrets(ev.detail || 'Untitled').text
+                : '[Protected Note — grant required]',
           };
         }
         return ev;
@@ -188,12 +193,51 @@ export async function executeManageWorkspaces(args: Record<string, unknown>, con
   }
 
   if (action === 'change_role') {
+    const actor = verifyWorkspaceMembership(context.dbCtx.db, context.userId, workspaceId, ['owner', 'admin']);
     const targetUserId = String(args.targetUserId ?? '').trim();
     const role = String(args.role ?? '').trim();
-    if (!targetUserId || !role) throw new Error('targetUserId and role are required');
-    const member = changeMemberRole(context.dbCtx.db, context.userId, workspaceId, targetUserId, role);
-    emitWorkspaceChange(context, { action: 'change_member_role', workspaceId, targetUserId, role });
-    return { ok: true, workspaceId, member };
+    if (!targetUserId || !['admin', 'editor', 'viewer'].includes(role)) {
+      throw new Error('targetUserId and valid role (admin, editor, viewer) are required');
+    }
+    const target = context.dbCtx.sqlite
+      .prepare(
+        `SELECT u.name, u.email, wm.role FROM workspace_members wm
+         JOIN users u ON u.id = wm.user_id
+         WHERE wm.workspace_id = ? AND wm.user_id = ?`
+      )
+      .get(workspaceId, targetUserId) as { name: string; email: string; role: string } | undefined;
+    if (!target) throw new Error('Target user is not a member of this workspace');
+    if (target.role === 'owner') throw new Error('The workspace owner role cannot be changed');
+    if (actor.role !== 'owner' && (target.role === 'admin' || role === 'admin')) {
+      throw new Error("Only the workspace owner can change an admin's role or grant admin permissions");
+    }
+    const ws = context.dbCtx.sqlite
+      .prepare('SELECT name FROM workspaces WHERE id = ?')
+      .get(workspaceId) as { name?: string } | undefined;
+    const wsName = ws?.name ?? workspaceId;
+    const proposal = createProposal(context.dbCtx, {
+      conversationId: context.conversationId,
+      userId: context.userId,
+      workspaceId,
+      action: 'change_member_role',
+      payload: {
+        title: `Change role for ${target.name} to ${role}`,
+        content: `Change role for ${target.name} (${target.email}) from ${target.role} to ${role} in workspace "${wsName}".`,
+        targetUserId,
+        memberRole: role,
+      },
+    });
+    return {
+      ok: true,
+      status: 'pending_user_confirmation',
+      requiresUiConfirmation: true,
+      action: 'change_member_role',
+      proposalId: proposal.id,
+      workspaceId,
+      targetUserId,
+      role,
+      message: 'Changing a member role requires explicit confirmation in the UI. Click Confirm on the card to proceed.',
+    };
   }
 
   if (action === 'remove_member') {
@@ -287,25 +331,40 @@ export async function executeManageInvites(args: Record<string, unknown>, contex
   }
 
   if (action === 'create') {
-    const email = String(args.email ?? '').trim();
+    const email = String(args.email ?? '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('Valid email address is required');
+    }
     const role = typeof args.role === 'string' && ['viewer', 'editor', 'admin'].includes(args.role) ? args.role : 'editor';
-    const created = createInvite(context.dbCtx, {
+    if (role === 'admin') {
+      verifyWorkspaceMembership(context.dbCtx.db, context.userId, workspaceId, ['owner']);
+    }
+    const ws = context.dbCtx.sqlite
+      .prepare('SELECT name FROM workspaces WHERE id = ?')
+      .get(workspaceId) as { name?: string } | undefined;
+    const wsName = ws?.name ?? workspaceId;
+    const proposal = createProposal(context.dbCtx, {
+      conversationId: context.conversationId,
+      userId: context.userId,
+      workspaceId,
+      action: 'create_invite',
+      payload: {
+        title: `Invite ${email} as ${role}`,
+        content: `Send workspace invitation to ${email} with role "${role}" in workspace "${wsName}".`,
+        inviteEmail: email,
+        memberRole: role,
+      },
+    });
+    return {
+      ok: true,
+      status: 'pending_user_confirmation',
+      requiresUiConfirmation: true,
+      action: 'create_invite',
+      proposalId: proposal.id,
       workspaceId,
       email,
       role,
-      invitedByUserId: context.userId,
-      appUrl: resolveAppUrl(),
-    });
-    emitWorkspaceChange(context, { action: 'create_invite', workspaceId, inviteId: created.invite.id });
-    return {
-      ok: true,
-      workspaceId,
-      inviteId: created.invite.id,
-      email: created.invite.email,
-      role: created.invite.role,
-      status: created.invite.status,
-      expiresAt: created.invite.expiresAt,
-      inviteUrl: created.inviteUrl,
+      message: 'Creating a workspace invitation requires explicit confirmation in the UI. Click Confirm on the card to proceed.',
     };
   }
 
@@ -420,20 +479,26 @@ export async function executeExportData(args: Record<string, unknown>, context: 
       continue;
     }
     const grant = findLiveNoteGrant(memo.id, null, context);
-    let safeTitle = scanAndRedactSecrets(memo.title || 'Untitled').text;
+    let safeTitle = '[Protected Note — grant required]';
     let safeContent = '';
     let safeChecklist: ChecklistItem[] = [];
+    let safeTags: string[] = [];
+    let safeLocation: string | null = null;
     let contentWithheld = true;
+    let metadataWithheld = true;
     if (grant && grant.workspaceId === workspaceId) {
       const prepared = prepareNoteForProvider(context.dbCtx, { memoId: memo.id, workspaceId, grant, maxChars: 10_000 });
       if (!prepared.withheld) {
-        safeTitle = prepared.title || safeTitle;
+        safeTitle = prepared.title || scanAndRedactSecrets(memo.title || 'Untitled').text;
         safeContent = prepared.excerpt;
         safeChecklist = (memo.checklistData as ChecklistItem[]).map((c: ChecklistItem) => ({
           ...c,
           text: scanAndRedactSecrets(c.text).text,
         }));
+        safeTags = memo.tags;
+        safeLocation = memo.reminderLocation;
         contentWithheld = false;
+        metadataWithheld = false;
         context.onGrantUsed?.(grant);
       }
     }
@@ -443,16 +508,17 @@ export async function executeExportData(args: Record<string, unknown>, context: 
       title: safeTitle,
       content: safeContent,
       contentWithheld,
+      metadataWithheld,
       noteType: memo.noteType,
       checklistData: safeChecklist,
-      tags: memo.tags,
+      tags: safeTags,
       folderId: memo.folderId,
       categoryId: memo.categoryId,
       priority: memo.priority,
       status: memo.status,
       dueDate: memo.dueDate,
       reminderTime: memo.reminderTime,
-      reminderLocation: memo.reminderLocation,
+      reminderLocation: safeLocation,
       isPinned: memo.isPinned,
       isFavorite: memo.isFavorite,
       isArchived: memo.isArchived,
@@ -505,6 +571,9 @@ export async function executeExportData(args: Record<string, unknown>, context: 
   }
 
   if (format === 'workspace_json') {
+    const visibleTagNames = new Set(
+      safeMemos.filter((m) => !m.metadataWithheld).flatMap((m) => m.tags ?? [])
+    );
     return {
       ok: true,
       workspaceId,
@@ -513,7 +582,7 @@ export async function executeExportData(args: Record<string, unknown>, context: 
       omittedBlockedCount,
       omittedUngrantedCount,
       categories: exported.categories,
-      tags: exported.tags,
+      tags: exported.tags.filter((t) => visibleTagNames.has(t.name)),
       folders: exported.folders,
       memos: safeMemos,
     };

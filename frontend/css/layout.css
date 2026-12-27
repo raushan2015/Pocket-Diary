@@ -422,7 +422,7 @@ summary:focus-visible {
 
 .storage-detail {
   font-size: var(--font-size-xs);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   margin-bottom: 0.5rem;
 }
 
@@ -671,14 +671,11 @@ summary:focus-visible {
     flex-shrink: 0;
   }
   .nav-auth-actions {
-    gap: 0.35rem !important;
-  }
-  .nav-auth-actions #nav-notifications-btn {
-    display: none;
+    gap: 0.2rem !important;
   }
   .user-menu-pill {
     gap: 0;
-    padding: 0.25rem;
+    padding: 0.15rem;
     flex-shrink: 0;
   }
   .user-menu-name,
@@ -686,19 +683,18 @@ summary:focus-visible {
     display: none;
   }
   .brand-title {
-    font-size: 1rem;
+    font-size: 0.92rem;
   }
 }
 
 @media (max-width: 360px) {
   .top-navbar {
-    padding: 0 0.75rem;
+    padding: 0 0.5rem;
   }
-  .top-navbar .navbar-brand-section { gap: 0.4rem; min-width: 0; }
-  .top-navbar .brand-logo-icon { width: 30px; height: 30px; }
-  .top-navbar .brand-title { font-size: 0.9rem; white-space: nowrap; }
+  .top-navbar .navbar-brand-section { gap: 0.35rem; min-width: 0; }
+  .top-navbar .brand-logo-icon { width: 28px; height: 28px; }
+  .top-navbar .brand-title { font-size: 0.84rem; white-space: nowrap; }
   .top-navbar .navbar-actions { margin-left: auto; }
-  .top-navbar .nav-auth-actions { display: none !important; }
   .top-navbar .nav-unauth-actions #nav-login-btn { display: none; }
   .top-navbar .nav-unauth-actions { gap: 0 !important; }
   .dashboard-content-area { padding-left: 0.75rem; padding-right: 0.75rem; }
@@ -1383,29 +1379,36 @@ summary:focus-visible {
   #view-dashboard .memo-color-swatch[data-color="pink"] { background: #e4b1ca; }
 }
 
-/* Mobile header structure: row one = menu/brand/actions, row two = search/filter. */
+/* Mobile header structure: strictly single row at 390px with reachable notifications and expandable search bar. */
+.mobile-search-toggle-btn {
+  display: none;
+}
 @media (max-width: 768px) {
   #top-navbar {
-    position: relative !important;
+    position: sticky !important;
+    top: 0;
     display: flex !important;
-    flex-flow: row wrap !important;
+    flex-flow: row nowrap !important;
     align-items: center !important;
-    align-content: flex-start !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    max-height: 58px !important;
     overflow: visible !important;
-    gap: .45rem .55rem !important;
-    padding: .6rem .85rem .7rem !important;
-    z-index: 50;
+    gap: 0.35rem !important;
+    padding: 0 0.55rem !important;
+    z-index: 60;
+  }
+  body:not(:has(#view-dashboard.active)) #top-navbar > .mobile-menu-toggle {
+    display: none !important;
   }
   #top-navbar > .mobile-menu-toggle {
     display: inline-flex !important;
     order: 0 !important;
     position: static !important;
-    flex: 0 0 40px !important;
-    width: 40px !important;
-    height: 40px !important;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
     margin: 0 !important;
   }
   #top-navbar > .navbar-brand-section {
@@ -1414,35 +1417,86 @@ summary:focus-visible {
     width: auto !important;
     min-width: 0 !important;
     margin: 0 !important;
-    gap: .55rem !important;
+    gap: 0.35rem !important;
+    overflow: hidden;
+  }
+  #top-navbar .brand-logo-icon {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+  }
+  #top-navbar .brand-logo-img {
+    width: 28px;
+    height: 28px;
+  }
+  #top-navbar .brand-title {
+    font-size: 0.88rem !important;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   #top-navbar > .navbar-actions {
     order: 2 !important;
     flex: 0 0 auto !important;
     width: auto !important;
-    min-width: 40px !important;
+    min-width: 0 !important;
     margin: 0 0 0 auto !important;
+    gap: 0.15rem !important;
+  }
+  #top-navbar .nav-auth-actions {
+    gap: 0.15rem !important;
+  }
+  #top-navbar .nav-unauth-actions {
+    gap: 0.25rem !important;
+  }
+  #top-navbar .nav-unauth-actions .btn-sm {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  #top-navbar .navbar-actions .btn-icon-only {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    flex: 0 0 32px !important;
+  }
+  #top-navbar .nav-auth-actions #nav-notifications-btn {
+    display: inline-flex !important;
+  }
+  body:has(#view-dashboard.active) .mobile-search-toggle-btn {
+    display: inline-flex !important;
+  }
+  #top-navbar .user-avatar-circle {
+    width: 30px;
+    height: 30px;
+    font-size: 0.78rem;
   }
   #top-navbar > #navbar-search-container,
   #top-navbar .navbar-search-container {
+    display: none !important;
+  }
+  #top-navbar.mobile-search-open > #navbar-search-container,
+  #top-navbar.mobile-search-open .navbar-search-container {
     display: flex !important;
-    order: 3 !important;
-    position: relative !important;
-    inset: auto !important;
-    transform: none !important;
-    float: none !important;
-    flex: 0 0 100% !important;
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0.5rem 0.75rem !important;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
     box-sizing: border-box !important;
-    margin: .2rem 0 0 !important;
-    padding: 0 !important;
-    gap: .5rem !important;
-    align-self: stretch !important;
+    gap: 0.5rem !important;
+    z-index: 65;
   }
   #navbar-search-container .navbar-search-icon {
-    left: .85rem !important;
+    left: 1.45rem !important;
   }
   #navbar-search-container #global-search-input,
   #navbar-search-container .navbar-search-input {
@@ -1450,14 +1504,22 @@ summary:focus-visible {
     width: 0 !important;
     min-width: 0 !important;
     max-width: none !important;
-    height: 44px !important;
+    height: 40px !important;
     box-sizing: border-box !important;
   }
   #navbar-search-container #navbar-filter-toggle,
   #navbar-search-container .navbar-filter-toggle {
     flex: 0 0 auto !important;
-    height: 44px !important;
+    height: 40px !important;
     white-space: nowrap !important;
+  }
+  .notifications-panel {
+    position: fixed !important;
+    top: 62px !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    max-width: calc(100vw - 1.5rem) !important;
   }
   #view-dashboard.active {
     margin-top: 0 !important;

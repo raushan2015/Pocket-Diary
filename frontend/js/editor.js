@@ -403,7 +403,12 @@ export async function handleMemoImageFiles(event) {
 
 export async function renderMemoAttachments(memoId) {
   const panel = document.getElementById('editor-attachments-panel');
-  if (!panel || !memoId) return;
+  if (!panel) return;
+  if (!memoId) {
+    panel.replaceChildren();
+    panel.hidden = true;
+    return;
+  }
   try {
     const result = await api.listAttachments(memoId);
     const attachments = result.attachments || [];
@@ -503,7 +508,6 @@ export function setupEditorEnhancements() {
   document.getElementById('editor-fav-btn')?.addEventListener('click', markDirty);
   document.getElementById('editor-pin-btn')?.addEventListener('click', markDirty);
   document.getElementById('editor-history-btn-top')?.addEventListener('click', showMemoHistory);
-  document.getElementById('editor-history-btn-side')?.addEventListener('click', showMemoHistory);
   document.getElementById('editor-ai-privacy-btn')?.addEventListener('click', () => {
     const memo = state.get('activeMemo');
     if (memo?.id) void openAiPrivacyModal(memo.id);
@@ -601,7 +605,7 @@ export function loadMemoIntoEditor(memo) {
 
   const catName = memo.category?.name || memo.category || 'General';
   if (workspaceBadge) workspaceBadge.textContent = catName;
-  if (saveIndicator) saveIndicator.textContent = memo.id ? `Saved (v${memo.version || 1})` : 'New Memo';
+  if (saveIndicator) saveIndicator.textContent = memo.id ? `Saved (v${memo.version || 1})` : 'New Note';
 
   if (favBtn) {
     favBtn.classList.toggle('active', !!memo.isFavorite);
@@ -613,6 +617,9 @@ export function loadMemoIntoEditor(memo) {
 
   editorLastSavedChecklistJson = JSON.stringify(memo.checklistData || []);
   renderEditorChecklist(memo, () => scheduleEditorAutosave());
+  if (!memo.id) {
+    void renderMemoAttachments(null);
+  }
   renderBacklinksPanel(memo);
   renderEditorTags(memo.tags || []);
   syncMobileMetadataFromDesktop();

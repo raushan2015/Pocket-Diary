@@ -224,7 +224,7 @@ export async function fetchWorkspaceData() {
     filterAndRenderMemos();
   } catch (err) {
     console.error('Error fetching workspace data:', err);
-    showToast('Failed to load workspace memos from server', 'error');
+    showToast('Failed to load workspace notes from server', 'error');
   } finally {
     state.set('isLoadingMemos', false);
   }

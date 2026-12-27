@@ -369,8 +369,9 @@ test('User Journey 5: Memo Edit, Optimistic Concurrency, Soft-Delete & Trash Res
   const saveTextV2 = await alicePage.textContent('#editor-save-indicator');
   assert.ok(saveTextV2.includes('Saved'), `Updated note is saved automatically: ${saveTextV2}`);
 
-  // Test soft delete to Trash
+  // Test soft delete to Trash (Move to Trash lives in the editor overflow menu)
   console.log('[Test 5] Moving memo to Trash...');
+  await alicePage.click('#editor-more-btn');
   await alicePage.click('#editor-delete-btn');
   await alicePage.waitForSelector('#view-dashboard.active', { timeout: 5000 });
 

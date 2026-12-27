@@ -175,6 +175,32 @@ test('User Journey 10: Keep Features — Labels, Reminders Panel, Custom Order, 
     await page.click('#view-mode-grid-btn');
     await page.waitForTimeout(300);
 
+    // Older Markdown checklists can have a body but no structured items.
+    const body = 'Daily morning routine\n- [ ] Drink a glass of water';
+    const fixtures = [
+      { title: 'Morning routine', content: body, checklistData: [] },
+      { title: 'Shopping', content: '', checklistData: [{ id: 'milk', text: 'Buy milk', checked: false }] },
+    ];
+    for (const fixture of fixtures) {
+      const response = await ctx.request.post(BASE_URL + '/api/v1/memos', {
+        data: { workspaceId: wsId, noteType: 'checklist', ...fixture },
+      });
+      assert.equal(response.status(), 201);
+    }
+    await page.reload();
+    const routine = page.locator('.memo-card').filter({ hasText: 'Morning routine' });
+    await routine.locator('.memo-card-snippet').waitFor({ state: 'visible' });
+    const routineSnippetText = await routine.locator('.memo-card-snippet').textContent();
+    assert.ok(routineSnippetText.includes('Daily morning routine'), 'Card snippet renders note text');
+    assert.ok(routineSnippetText.includes('Drink a glass of water'), 'Card snippet renders checklist text');
+    assert.ok(!routineSnippetText.includes('- [ ]'), 'Card snippet does not show raw markdown checklist syntax');
+    const shopping = page.locator('.memo-card').filter({ hasText: 'Shopping' });
+    await shopping.getByRole('checkbox', { name: 'Buy milk' }).waitFor();
+    await page.click('#navbar-filter-toggle');
+    await page.click('#view-mode-list-btn');
+    await page.locator('.memo-row-snippet').filter({ hasText: 'Buy milk' }).waitFor();
+    await page.locator('.memo-row-snippet').filter({ hasText: 'Drink a glass of water' }).waitFor();
+
     // ------------------------------------------------------------------
     // 5. Migration preview stats render
     // ------------------------------------------------------------------

@@ -147,20 +147,9 @@ export function setupEventListeners() {
     }
   });
 
-  // Landing page pricing CTAs
+  // Landing page self-hosted CTA
   document.getElementById('pricing-free-cta')?.addEventListener('click', () => {
     navigateTo('auth', { mode: 'register' });
-  });
-  document.getElementById('pricing-pro-cta')?.addEventListener('click', () => {
-    if (state.get('isAuthenticated')) {
-      showToast('All Pro features are already enabled on your self-hosted instance.', 'info', 3500);
-      navigateTo('dashboard');
-    } else {
-      navigateTo('auth', { mode: 'register' });
-    }
-  });
-  document.getElementById('pricing-enterprise-cta')?.addEventListener('click', () => {
-    document.getElementById('resources')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   // User Profile Pill & Dropdown
@@ -284,11 +273,6 @@ export function setupEventListeners() {
 
   document.getElementById('clear-filter-btn')?.addEventListener('click', () => setFilter('all'));
 
-  document.getElementById('dashboard-refresh-btn')?.addEventListener('click', () => {
-    showToast('Refreshing workspace notes...', 'info', 1000);
-    refreshWorkspaceMemos();
-  });
-
   document.getElementById('load-more-btn')?.addEventListener('click', () => void loadMoreMemos());
 
   document.getElementById('filter-status-select')?.addEventListener('change', () => filterAndRenderMemos());
@@ -405,7 +389,6 @@ export function setupEventListeners() {
   };
 
   document.getElementById('dashboard-new-memo-btn')?.addEventListener('click', createNewMemoHandler);
-  document.getElementById('hero-new-memo-btn')?.addEventListener('click', createNewMemoHandler);
   document.getElementById('empty-state-action-btn')?.addEventListener('click', createNewMemoHandler);
   document.getElementById('mob-nav-create')?.addEventListener('click', createNewMemoHandler);
 

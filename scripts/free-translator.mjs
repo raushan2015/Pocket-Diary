@@ -3,10 +3,20 @@
  *
  * Adapted from ims-dev/frontend/scripts/free-translator.js (ESM, zero deps).
  * Routes anonymously (no account, no API key) across:
- *   1. Google Translate public GTX endpoint (batched, 429 cooldown)
- *   2. Bing Translator anonymous web session (fallback, cached token)
+ *   1. Google Translate public GTX endpoint (unofficial, undocumented)
+ *   2. Bing Translator anonymous web session (unofficial, undocumented)
  *   3. MyMemory public REST endpoint (per-item fallback; optional MYMEMORY_EMAIL
  *      raises the free daily quota)
+ *
+ * IMPORTANT — Unofficial endpoints & human review:
+ *   - The Google GTX and Bing web endpoints used here are unofficial and
+ *     unsupported. They may rate-limit, return captchas/HTML, change schema,
+ *     or stop working without notice, and may be subject to provider ToS.
+ *     Use this script only as a developer convenience tool — never in runtime
+ *     production paths or as a required CI gate.
+ *   - Machine-translated UI copy (especially Japanese, where politeness level,
+ *     domain nouns, and concise button labels matter) MUST be reviewed and
+ *     edited by a human before release.
  *
  * Protects both `{placeholder}` / `{{placeholder}}` tokens AND inline HTML tags
  * (for data-i18n-html strings like `<span class="hero-highlight">…</span>`) via

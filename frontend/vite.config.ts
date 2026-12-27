@@ -36,6 +36,9 @@ export default defineConfig({
           if (/\.(png|jpe?g|gif|svg|webp|ico)$/.test(assetInfo.name)) {
             return `images/[name]-[hash].${ext}`;
           }
+          if (/\.(woff2?|ttf|otf)$/.test(assetInfo.name)) {
+            return `fonts/[name]-[hash].${ext}`;
+          }
           if (/\.css$/.test(assetInfo.name)) {
             return `css/[name]-[hash].${ext}`;
           }

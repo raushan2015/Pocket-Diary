@@ -25,7 +25,7 @@ import { state } from './state.js';
 import { api } from './api.js';
 import { t, tEsc } from './i18n.js';
 import { showToast, openModal, closeModal, showConfirmDialog } from './utils.js';
-import { renderMarkdown } from './markdown.js';
+import { renderAiMarkdown } from './markdown.js';
 import { initAiSettings, openAiSettingsDialog } from './ai-settings.js';
 import { showWorking, updateWorking, hideWorking, friendlyToolName } from './ai-working.js';
 
@@ -41,6 +41,8 @@ const DESTRUCTIVE_PROPOSAL_ACTIONS = new Set([
   'transfer_ownership',
   'leave_workspace',
   'delete_attachment',
+  'create_invite',
+  'change_member_role',
 ]);
 
 function isDestructiveProposal(action) {
@@ -566,7 +568,7 @@ function appendMessage(message) {
   wrap.className = `ai-msg ${message.role}`;
   wrap.dataset.messageId = message.id ?? '';
   if (message.role === 'assistant') {
-    wrap.innerHTML = renderMarkdown(message.content || '');
+    wrap.innerHTML = renderAiMarkdown(message.content || '');
     if (message.status === 'failed') {
       wrap.classList.add('ai-msg-failed');
       const status = document.createElement('span');
@@ -582,6 +584,9 @@ function appendMessage(message) {
     }
     for (const note of (Array.isArray(message.meta?.autoSavedNotes) ? message.meta.autoSavedNotes : [])) {
       savedNoteButton(note, wrap);
+    }
+    for (const req of (Array.isArray(message.meta?.grantRequests) ? message.meta.grantRequests : [])) {
+      renderGrantRequestCard(req);
     }
     if ((message.content || '').trim() && message.status !== 'failed') {
       const actions = document.createElement('div');
@@ -660,7 +665,7 @@ function appendStreamDelta(delta) {
   if (!streamingBubble) startStreamingBubble();
   streamingText += delta;
   if (streamingBubble) {
-    streamingBubble.innerHTML = renderMarkdown(streamingText);
+    streamingBubble.innerHTML = renderAiMarkdown(streamingText);
     scrollToBottom();
   }
 }
@@ -802,6 +807,76 @@ function renderDestructiveProposalDone(proposalId, title) {
   status.className = 'ai-proposal-status';
   status.textContent = `✓ ${t('ai.proposalDestructiveDone')}: ${title || ''}`;
   card.appendChild(status);
+  container.appendChild(card);
+  scrollToBottom();
+}
+
+/** Render an inline "Allow reading this note" button when a note read was denied for lack of a grant. */
+function renderGrantRequestCard(req) {
+  if (!req?.memoId) return;
+  const container = messagesContainer();
+  if (!container) return;
+  const existing = container.querySelector(`[data-grant-request-memo="${CSS.escape(String(req.memoId))}"]`);
+  if (existing) return;
+
+  const card = document.createElement('div');
+  card.className = 'ai-proposal-card ai-grant-request-card';
+  card.dataset.grantRequestMemo = String(req.memoId);
+
+  const heading = document.createElement('h5');
+  heading.textContent = t('ai.grantRequestHeading');
+  card.appendChild(heading);
+
+  const desc = document.createElement('div');
+  desc.className = 'ai-proposal-status';
+  desc.style.marginBottom = '0.5rem';
+  desc.textContent = req.title
+    ? `${t('ai.grantRequestBody')} (${req.title})`
+    : t('ai.grantRequestBody');
+  card.appendChild(desc);
+
+  const actions = document.createElement('div');
+  actions.className = 'ai-proposal-actions';
+  const allowBtn = document.createElement('button');
+  allowBtn.type = 'button';
+  allowBtn.className = 'btn btn-primary btn-sm';
+  allowBtn.textContent = t('ai.allowReadingNote');
+  allowBtn.addEventListener('click', async () => {
+    const workspaceId = req.workspaceId || state.get('activeWorkspace')?.id;
+    const conversation = await ensureConversation();
+    if (!workspaceId || !conversation) return;
+    allowBtn.disabled = true;
+    const res = await apiCall('/api/v1/ai/current-note/grant', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspaceId,
+        memoId: req.memoId,
+        conversationId: conversation.id,
+        purpose: 'chat_read_grant',
+      }),
+    });
+    if (!res.ok) {
+      allowBtn.disabled = false;
+      showToast(res.data?.message || t('ai.noteAccessDenied'), 'error');
+      return;
+    }
+    const grant = res.data.grant;
+    noteGrant = grant;
+    noteGrantMemoId = req.memoId;
+    updateScopeIndicator();
+    actions.remove();
+    const doneEl = document.createElement('div');
+    doneEl.className = 'ai-proposal-status';
+    doneEl.textContent = `✓ ${t('ai.grantApproved')}`;
+    card.appendChild(doneEl);
+    await sendMessage({
+      mode: 'note_task',
+      content: t('ai.continueWithGrantedNote'),
+      currentNoteGrantId: grant.grantId,
+    });
+  });
+  actions.appendChild(allowBtn);
+  card.appendChild(actions);
   container.appendChild(card);
   scrollToBottom();
 }
@@ -1118,9 +1193,13 @@ async function sendMessage(options = {}) {
     fullControl: isFullControlEnabled(),
   };
   if (mode === 'note_task') {
-    const grant = await grantCurrentNote(conversation.id);
-    if (!grant) return; // blocked/refused — do not send
-    body.currentNoteGrantId = grant.grantId;
+    if (options.currentNoteGrantId) {
+      body.currentNoteGrantId = options.currentNoteGrantId;
+    } else {
+      const grant = await grantCurrentNote(conversation.id);
+      if (!grant) return; // blocked/refused — do not send
+      body.currentNoteGrantId = grant.grantId;
+    }
   }
   if (mode === 'search_read') {
     body.searchGrantIds = options.searchGrantIds ?? [];
@@ -1267,6 +1346,9 @@ function handleSseEvent(rawEvent) {
     case 'proposal':
       showTyping();
       updateWorking(t('ai.working'));
+      break;
+    case 'grant_request':
+      renderGrantRequestCard(data);
       break;
     case 'search_results':
       finishStreamingBubble();

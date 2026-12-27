@@ -224,8 +224,20 @@ export function requireLiveNoteGrant(
   const grant = findLiveNoteGrant(memoId, explicitGrantId, context);
   if (!grant) {
     audit(context.dbCtx, context.userId, workspaceId, 'send_blocked', memoId, context.provider ?? null, 0);
+    // Emit a browser-only UI event so the user can click "Allow reading this note"
+    // directly in chat. Title goes ONLY to the authenticated owner's browser, never to the LLM.
+    const memoRow = context.dbCtx.sqlite
+      .prepare('SELECT id, title FROM memos WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL')
+      .get(memoId, workspaceId) as { id: string; title: string } | undefined;
+    if (memoRow) {
+      context.emitUiEvent?.('grant_request', {
+        memoId: memoRow.id,
+        workspaceId,
+        title: memoRow.title || '',
+      });
+    }
     throw new Error(
-      'Reading this note requires an explicit user grant. Open the note and authorize AI access, or approve it in AI Search first.'
+      'Reading this note requires an explicit user grant. An "Allow reading this note" button has been shown to the user.'
     );
   }
   if (grant.workspaceId !== workspaceId) {

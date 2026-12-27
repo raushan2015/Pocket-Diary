@@ -39,12 +39,11 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': [
     "default-src 'self'",
     "script-src 'self'",
-    // fonts.googleapis.com serves the Inter stylesheet; fonts.gstatic.com the
-    // font files — both are referenced by index.html and must be allowed.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    // Fonts are self-hosted in /fonts (no third-party font CDN requests).
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "connect-src 'self'",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "font-src 'self' data:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

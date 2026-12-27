@@ -37,6 +37,7 @@ COPY frontend/partials ./partials
 COPY frontend/design-tokens.json ./
 COPY frontend/scripts ./scripts
 COPY frontend/css ./css
+COPY frontend/fonts ./fonts
 COPY frontend/js ./js
 COPY frontend/icons ./icons
 COPY frontend/manifest.json ./

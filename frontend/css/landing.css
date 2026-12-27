@@ -565,10 +565,15 @@ body:has(#view-landing.active) .nav-links-center .nav-link {
   border-radius: 999px;
 }
 
-.hm-tag-work { background-color: var(--color-blue-bg); color: var(--color-blue); }
-.hm-tag-high { background-color: var(--color-red-bg); color: var(--color-red); }
-.hm-tag-study { background-color: var(--color-violet-bg); color: var(--color-violet); }
-.hm-tag-personal { background-color: var(--color-amber-bg); color: #d97706; }
+.hm-tag-work { background-color: var(--color-blue-bg); color: #1d4ed8; }
+.hm-tag-high { background-color: var(--color-red-bg); color: #b91c1c; }
+.hm-tag-study { background-color: var(--color-violet-bg); color: #6d28d9; }
+.hm-tag-personal { background-color: var(--color-amber-bg); color: #92400e; }
+
+[data-theme="dark"] .hm-tag-work { color: #93c5fd; }
+[data-theme="dark"] .hm-tag-high { color: #fca5a5; }
+[data-theme="dark"] .hm-tag-study { color: #c4b5fd; }
+[data-theme="dark"] .hm-tag-personal { color: #fcd34d; }
 
 .hm-date {
   font-size: 0.82em;

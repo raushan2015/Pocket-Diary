@@ -9,6 +9,12 @@
 #      free translator cascade (Google GTX -> Bing Translator -> MyMemory)
 #   2. Keys PRESENT in a locale but still in English              -> re-translate
 #
+# Caveats:
+#   - scripts/free-translator.mjs relies on unofficial Google GTX and Bing web
+#     endpoints that can rate-limit or break without notice (dev-only helper).
+#   - Always have a human review machine-generated Japanese (and any other
+#     locale) in frontend/js/i18n.js before shipping.
+#
 # Optional env:
 #   MYMEMORY_EMAIL   (env or .env) raises the free MyMemory daily quota when set
 #

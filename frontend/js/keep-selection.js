@@ -164,7 +164,7 @@ export function updateSelectionUi() {
     const chk = card.querySelector('.keep-card-select-btn');
     if (chk) {
       chk.classList.toggle('active', isSelected);
-      chk.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      chk.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     }
   });
 }

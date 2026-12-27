@@ -28,7 +28,10 @@ import {
   removeWorkspaceMember,
   transferWorkspaceOwnership,
   leaveWorkspace,
+  changeMemberRole,
 } from '../workspace.service.js';
+import { createInvite } from '../invite.service.js';
+import { resolveAppUrl } from '../../config.js';
 import { audit, revokeGrantsForMemo } from './privacy.service.js';
 
 export const PROPOSAL_TTL_MS = 30 * 60 * 1000;
@@ -40,6 +43,8 @@ export const DESTRUCTIVE_PROPOSAL_ACTIONS = [
   'transfer_ownership',
   'leave_workspace',
   'delete_attachment',
+  'create_invite',
+  'change_member_role',
 ] as const;
 
 export type DestructiveProposalAction = (typeof DESTRUCTIVE_PROPOSAL_ACTIONS)[number];
@@ -58,6 +63,8 @@ export interface ProposalPayload {
   noteType?: string;
   targetUserId?: string;
   attachmentId?: string;
+  inviteEmail?: string;
+  memberRole?: string;
 }
 
 export interface ProposalRecord {
@@ -124,7 +131,13 @@ export function validateProposalPayload(raw: unknown): ProposalPayload {
   const attachmentId = typeof obj.attachmentId === 'string' && obj.attachmentId.trim()
     ? obj.attachmentId.trim().slice(0, 64)
     : undefined;
-  return { title, content, tags, checklistData, noteType, targetUserId, attachmentId };
+  const inviteEmail = typeof obj.inviteEmail === 'string' && obj.inviteEmail.trim()
+    ? obj.inviteEmail.trim().slice(0, 254)
+    : undefined;
+  const memberRole = typeof obj.memberRole === 'string' && ['admin', 'editor', 'viewer'].includes(obj.memberRole.trim())
+    ? obj.memberRole.trim()
+    : undefined;
+  return { title, content, tags, checklistData, noteType, targetUserId, attachmentId, inviteEmail, memberRole };
 }
 
 export function createProposal(
@@ -145,10 +158,16 @@ export function createProposal(
     }
   }
   const payload = validateProposalPayload(input.payload);
-  if (input.action === 'remove_member' || input.action === 'transfer_ownership') {
+  if (input.action === 'remove_member' || input.action === 'transfer_ownership' || input.action === 'change_member_role') {
     if (!payload.targetUserId) {
       throw new ProposalError('invalid_payload', `A ${input.action} proposal requires targetUserId`);
     }
+  }
+  if (input.action === 'change_member_role' && !payload.memberRole) {
+    throw new ProposalError('invalid_payload', 'A change_member_role proposal requires memberRole');
+  }
+  if (input.action === 'create_invite' && (!payload.inviteEmail || !payload.memberRole)) {
+    throw new ProposalError('invalid_payload', 'A create_invite proposal requires inviteEmail and memberRole');
   }
   if (input.action === 'delete_attachment' && !payload.attachmentId) {
     throw new ProposalError('invalid_payload', 'A delete_attachment proposal requires attachmentId');
@@ -216,7 +235,16 @@ function verifyRoleForProposal(dbCtx: DatabaseContext, userId: string, proposal:
       verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId, ['owner']);
       return;
     case 'remove_member':
+    case 'change_member_role':
       verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId, ['owner', 'admin']);
+      return;
+    case 'create_invite':
+      verifyWorkspaceMembership(
+        dbCtx.db,
+        userId,
+        proposal.workspaceId,
+        proposal.payload.memberRole === 'admin' ? ['owner'] : ['owner', 'admin']
+      );
       return;
     case 'leave_workspace':
       verifyWorkspaceMembership(dbCtx.db, userId, proposal.workspaceId);
@@ -388,6 +416,51 @@ export function approveProposal(
         proposal: getProposal(dbCtx, proposalId)!,
         memo: null,
         actionResult: { action: 'delete_attachment', deletedAttachmentId: row.id, fileName: row.fileName },
+      };
+    }
+
+    if (proposal.action === 'create_invite') {
+      const created = createInvite(dbCtx, {
+        workspaceId: proposal.workspaceId,
+        email: proposal.payload.inviteEmail!,
+        role: proposal.payload.memberRole!,
+        invitedByUserId: userId,
+        appUrl: resolveAppUrl(),
+      });
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', null, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: {
+          action: 'create_invite',
+          workspaceId: proposal.workspaceId,
+          inviteId: created.invite.id,
+          email: created.invite.email,
+          role: created.invite.role,
+          status: created.invite.status,
+          expiresAt: created.invite.expiresAt,
+          inviteUrl: created.inviteUrl,
+        },
+      };
+    }
+
+    if (proposal.action === 'change_member_role') {
+      const member = changeMemberRole(
+        dbCtx.db,
+        userId,
+        proposal.workspaceId,
+        proposal.payload.targetUserId!,
+        proposal.payload.memberRole!
+      );
+      audit(dbCtx, userId, proposal.workspaceId, 'proposal_execute', null, null, 0);
+      return {
+        proposal: getProposal(dbCtx, proposalId)!,
+        memo: null,
+        actionResult: {
+          action: 'change_member_role',
+          workspaceId: proposal.workspaceId,
+          member,
+        },
       };
     }
 

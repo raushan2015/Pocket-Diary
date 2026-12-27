@@ -383,7 +383,7 @@
   flex-wrap: wrap;
   margin-top: 0.45rem;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .password-requirements span {

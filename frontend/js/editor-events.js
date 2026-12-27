@@ -42,6 +42,34 @@ export function setupEditorAndModalEvents() {
 
   document.getElementById('editor-save-btn')?.addEventListener('click', () => saveActiveMemo({ quiet: false }));
 
+  // Editor overflow menu ("More note actions")
+  const moreBtn = document.getElementById('editor-more-btn');
+  const moreMenu = document.getElementById('editor-more-menu');
+  if (moreBtn && moreMenu) {
+    const setMoreOpen = (open) => {
+      moreMenu.hidden = !open;
+      moreBtn.setAttribute('aria-expanded', String(open));
+    };
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMoreOpen(moreMenu.hidden);
+    });
+    moreMenu.addEventListener('click', (e) => {
+      if (e.target.closest('.editor-more-item')) setMoreOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (!moreMenu.hidden && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) {
+        setMoreOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !moreMenu.hidden) {
+        setMoreOpen(false);
+        moreBtn.focus();
+      }
+    });
+  }
+
   document.getElementById('editor-share-btn')?.addEventListener('click', () => {
     const memo = state.get('activeMemo');
     if (!memo) return;

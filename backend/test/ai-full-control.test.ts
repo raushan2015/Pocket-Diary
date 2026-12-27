@@ -112,7 +112,25 @@ describe('AI Full Control tools & Antigravity tool stream parser', () => {
       const calRes = await executeTool('get_calendar_schedule', {}, ctx);
       expect(calRes.success).toBe(true);
       expect((calRes.result as any).scheduledCount).toBe(2);
-      expect((calRes.result as any).events.map((e: any) => e.title)).toContain('Dentist Appointment');
+      // Without grants, titles and reminder locations of current_only notes are withheld
+      expect((calRes.result as any).events.map((e: any) => e.title)).not.toContain('Dentist Appointment');
+      expect((calRes.result as any).events.every((e: any) => e.metadataWithheld === true && e.reminderLocation === null)).toBe(true);
+
+      // With a live grant for remMemoId, its title is visible in calendar schedule
+      const remGrant = createGrant(dbCtx, {
+        userId: owner.user.id,
+        workspaceId: owner.workspace.id,
+        conversationId: ctx.conversationId,
+        memoId: remMemoId,
+        kind: 'current_note',
+        purpose: 'test',
+        ttlMs: 60_000,
+      });
+      const calWithGrant = await executeTool('get_calendar_schedule', {}, {
+        ...ctx,
+        noteGrant: { grantId: remGrant.id, memoId: remMemoId, version: remGrant.noteVersion, expiresAt: remGrant.expiresAt },
+      });
+      expect((calWithGrant.result as any).events.map((e: any) => e.title)).toContain('Dentist Appointment');
 
       // 4. Update & Read note (read_note requires a live server-issued grant)
       const updRes = await executeTool('update_note', {
@@ -369,23 +387,40 @@ describe('AI Full Control tools & Antigravity tool stream parser', () => {
           expect(blockedVersions.error).toContain('never share with AI');
         });
 
-      // Exports: workspace_json & calendar_ics (blocked note omitted)
+      // Exports: workspace_json & calendar_ics (blocked note omitted; ungranted titles/bodies withheld)
       const jsonExport = await executeTool('export_data', { format: 'workspace_json' }, ctx);
       expect(jsonExport.success).toBe(true);
       expect((jsonExport.result as any).omittedBlockedCount).toBe(1);
       expect((jsonExport.result as any).memos.map((m: any) => m.title)).not.toContain('Secret Diary');
+      expect((jsonExport.result as any).memos.map((m: any) => m.title)).not.toContain('Note B');
 
-      const icsExport = await executeTool('export_data', { format: 'calendar_ics' }, ctx);
+      const n2Grant = createGrant(dbCtx, {
+        userId: owner.user.id,
+        workspaceId: owner.workspace.id,
+        conversationId: ctx.conversationId,
+        memoId: n2Id,
+        kind: 'current_note',
+        purpose: 'test',
+        ttlMs: 60_000,
+      });
+      const icsExport = await executeTool('export_data', { format: 'calendar_ics' }, {
+        ...ctx,
+        noteGrant: { grantId: n2Grant.id, memoId: n2Id, version: n2Grant.noteVersion, expiresAt: n2Grant.expiresAt },
+      });
       expect(icsExport.success).toBe(true);
       expect((icsExport.result as any).eventCount).toBe(1);
       expect((icsExport.result as any).icsContent).toContain('BEGIN:VCALENDAR');
       expect((icsExport.result as any).icsContent).toContain('SUMMARY:Note B');
       expect((icsExport.result as any).icsContent).not.toContain('Secret Diary');
 
-      // Invites lifecycle (create -> list -> revoke)
+      // Invites lifecycle (create requires UI confirmation -> approve -> list -> revoke)
       const invCreate = await executeTool('manage_invites', { action: 'create', email: 'teammate@example.test', role: 'editor' }, ctx);
       expect(invCreate.success).toBe(true);
-      const inviteId = (invCreate.result as any).inviteId as string;
+      expect((invCreate.result as any).status).toBe('pending_user_confirmation');
+      expect(((await executeTool('manage_invites', { action: 'list' }, ctx)).result as any).invites).toHaveLength(0);
+      const invApproved = approveProposal(dbCtx, (invCreate.result as any).proposalId, owner.user.id);
+      const inviteId = invApproved.actionResult?.inviteId as string;
+      expect(inviteId).toBeTruthy();
       const invList = await executeTool('manage_invites', { action: 'list' }, ctx);
       expect((invList.result as any).invites.some((i: any) => i.id === inviteId)).toBe(true);
       const invRevoke = await executeTool('manage_invites', { action: 'revoke', inviteId }, ctx);
@@ -633,6 +668,171 @@ describe('AI Full Control tools & Antigravity tool stream parser', () => {
         }, typedCtx);
         expect(otherHost.success).toBe(false);
         expect(otherHost.error).toContain('explicitly typed by the user');
+      } finally {
+        await teardownApp();
+      }
+    });
+
+    it('requires UI confirmation for create_invite (including admin) and change_member_role, and re-checks permissions at approval', async () => {
+      const { owner, ctx } = await setupApp();
+      try {
+        const adminUser = await createTestUser(app, 'admin-prop@example.test', 'Admin Member');
+        const editorUser = await createTestUser(app, 'editor-prop@example.test', 'Editor Member');
+        dbCtx.sqlite.prepare(
+          "INSERT INTO workspace_members (id, workspace_id, user_id, role, created_at) VALUES (?, ?, ?, 'admin', ?)"
+        ).run('wm-admin-prop', ctx.workspaceId, adminUser.user.id, Date.now());
+        dbCtx.sqlite.prepare(
+          "INSERT INTO workspace_members (id, workspace_id, user_id, role, created_at) VALUES (?, ?, ?, 'editor', ?)"
+        ).run('wm-editor-prop', ctx.workspaceId, editorUser.user.id, Date.now());
+
+        // 1. Admin invite by owner -> pending proposal with email & role, no invite created yet
+        const invRes = await executeTool('manage_invites', { action: 'create', email: 'newadmin@example.test', role: 'admin' }, ctx);
+        expect(invRes.success).toBe(true);
+        expect((invRes.result as any).status).toBe('pending_user_confirmation');
+        const invPropId = (invRes.result as any).proposalId as string;
+        const propDetail = await app.inject({
+          method: 'GET',
+          url: `/api/v1/ai/proposals/${invPropId}`,
+          headers: { cookie: owner.cookieHeader },
+        });
+        expect(propDetail.statusCode).toBe(200);
+        expect(propDetail.json().proposal.payload.content).toContain('newadmin@example.test');
+        expect(propDetail.json().proposal.payload.content).toContain('admin');
+        expect(((await executeTool('manage_invites', { action: 'list' }, ctx)).result as any).invites).toHaveLength(0);
+
+        // Approve via HTTP -> invite is created
+        const approveInv = await app.inject({
+          method: 'POST',
+          url: `/api/v1/ai/proposals/${invPropId}/approve`,
+          headers: { cookie: owner.cookieHeader },
+        });
+        expect(approveInv.statusCode).toBe(200);
+        expect(approveInv.json().actionResult?.email).toBe('newadmin@example.test');
+        expect(approveInv.json().actionResult?.role).toBe('admin');
+
+        // 2. change_role by owner -> pending proposal showing member & target role, no change yet
+        const roleRes = await executeTool('manage_workspaces', {
+          action: 'change_role',
+          targetUserId: editorUser.user.id,
+          role: 'admin',
+        }, ctx);
+        expect(roleRes.success).toBe(true);
+        expect((roleRes.result as any).status).toBe('pending_user_confirmation');
+        const rolePropId = (roleRes.result as any).proposalId as string;
+        const roleDetail = await app.inject({
+          method: 'GET',
+          url: `/api/v1/ai/proposals/${rolePropId}`,
+          headers: { cookie: owner.cookieHeader },
+        });
+        expect(roleDetail.json().proposal.payload.content).toContain('Editor Member');
+        expect(roleDetail.json().proposal.payload.content).toContain('admin');
+        const beforeRole = dbCtx.sqlite.prepare('SELECT role FROM workspace_members WHERE workspace_id = ? AND user_id = ?').get(ctx.workspaceId, editorUser.user.id) as { role: string };
+        expect(beforeRole.role).toBe('editor');
+
+        const approveRole = await app.inject({
+          method: 'POST',
+          url: `/api/v1/ai/proposals/${rolePropId}/approve`,
+          headers: { cookie: owner.cookieHeader },
+        });
+        expect(approveRole.statusCode).toBe(200);
+        const afterRole = dbCtx.sqlite.prepare('SELECT role FROM workspace_members WHERE workspace_id = ? AND user_id = ?').get(ctx.workspaceId, editorUser.user.id) as { role: string };
+        expect(afterRole.role).toBe('admin');
+
+        // 3. Permissions re-checked at approval time: admin creates an editor invite proposal,
+        // then gets demoted to viewer before clicking Approve -> approval MUST fail 403!
+        const adminConvRes = await app.inject({
+          method: 'POST',
+          url: '/api/v1/ai/conversations',
+          headers: { cookie: adminUser.cookieHeader },
+          payload: { workspaceId: owner.workspace.id },
+        });
+        const adminCtx: ToolContext = {
+          dbCtx,
+          userId: adminUser.user.id,
+          workspaceId: owner.workspace.id,
+          conversationId: adminConvRes.json().conversation.id,
+        };
+        const adminInv = await executeTool('manage_invites', { action: 'create', email: 'demoted@example.test', role: 'viewer' }, adminCtx);
+        expect(adminInv.success).toBe(true);
+        const demotedPropId = (adminInv.result as any).proposalId as string;
+        // Demote adminUser to viewer before approval
+        dbCtx.sqlite.prepare("UPDATE workspace_members SET role = 'viewer' WHERE workspace_id = ? AND user_id = ?").run(owner.workspace.id, adminUser.user.id);
+        const deniedApprove = await app.inject({
+          method: 'POST',
+          url: `/api/v1/ai/proposals/${demotedPropId}/approve`,
+          headers: { cookie: adminUser.cookieHeader },
+        });
+        expect(deniedApprove.statusCode).toBe(403);
+      } finally {
+        await teardownApp();
+      }
+    });
+
+    it('withholds titles, tags, and reminder locations of ungranted current_only notes and emits browser-only grant_request', async () => {
+      const { owner, conversationId, ctx, emitted } = await setupApp();
+      try {
+        await app.inject({
+          method: 'POST',
+          url: '/api/v1/ai/providers',
+          headers: { cookie: owner.cookieHeader },
+          payload: { provider: 'deepseek', label: 'Mock', modelId: 'mock-model', apiKey: 'sk-mock-meta-1234' },
+        });
+        const created = await app.inject({
+          method: 'POST',
+          url: '/api/v1/memos',
+          headers: { cookie: owner.cookieHeader },
+          payload: {
+            workspaceId: owner.workspace.id,
+            title: 'SECRET-SALARY-TITLE',
+            content: 'Confidential salary details',
+            tags: ['secret-hr-tag'],
+            reminderTime: Date.now() + 3_600_000,
+            reminderLocation: 'SECRET-BOARDROOM-42',
+          },
+        });
+        const memoId = created.json().memo.id as string;
+
+        const listed = JSON.stringify((await executeTool('list_notes', {}, ctx)).result);
+        const searched = JSON.stringify((await executeTool('search_notes', { query: 'salary' }, ctx)).result);
+        const cal = JSON.stringify((await executeTool('get_calendar_schedule', {}, ctx)).result);
+        const expJson = JSON.stringify((await executeTool('export_data', { format: 'workspace_json' }, ctx)).result);
+        const expIcs = JSON.stringify((await executeTool('export_data', { format: 'calendar_ics' }, ctx)).result);
+        const acts = JSON.stringify((await executeTool('manage_workspaces', { action: 'activities' }, ctx)).result);
+
+        for (const payload of [listed, searched, cal, expJson, expIcs, acts]) {
+          expect(payload).not.toContain('SECRET-SALARY-TITLE');
+          expect(payload).not.toContain('secret-hr-tag');
+          expect(payload).not.toContain('SECRET-BOARDROOM-42');
+        }
+
+        // Direct read_note denial emits a browser-only grant_request UI event
+        const deniedRead = await executeTool('read_note', { memoId }, ctx);
+        expect(deniedRead.success).toBe(false);
+        expect(emitted.some((e) => e.event === 'grant_request' && (e.data as any).memoId === memoId)).toBe(true);
+
+        // End-to-end chat: provider never sees the title/content, while assistant message metadata carries grantRequests
+        mock.behavior = { toolCall: { name: 'read_note', args: { memoId } } };
+        const sendRes = await app.inject({
+          method: 'POST',
+          url: `/api/v1/ai/conversations/${conversationId}/messages`,
+          headers: { cookie: owner.cookieHeader },
+          payload: { content: '__TOOL__ read my salary note', fullControl: false },
+        });
+        expect(sendRes.statusCode).toBe(202);
+        await waitForRequest(app, owner.cookieHeader, sendRes.json().request.id);
+        const providerBodies = (await mock.getRecorded()).map((r) => r.body).join('\n');
+        expect(providerBodies).not.toContain('SECRET-SALARY-TITLE');
+        expect(providerBodies).not.toContain('Confidential salary details');
+
+        const convDetail = await app.inject({
+          method: 'GET',
+          url: `/api/v1/ai/conversations/${conversationId}`,
+          headers: { cookie: owner.cookieHeader },
+        });
+        const assistant = convDetail.json().messages.at(-1);
+        expect(assistant.meta?.grantRequests).toEqual([
+          { memoId, workspaceId: owner.workspace.id, title: 'SECRET-SALARY-TITLE' },
+        ]);
       } finally {
         await teardownApp();
       }

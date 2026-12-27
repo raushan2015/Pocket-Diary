@@ -547,7 +547,7 @@
 
 .calendar-day-num.other-month {
   color: var(--text-muted);
-  opacity: 0.4;
+  opacity: 1;
 }
 
 button.calendar-day-num {
@@ -1540,9 +1540,92 @@ button.calendar-day-num {
   margin-bottom: 0.75rem;
   flex: 1;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  max-height: 8.25rem;
+}
+
+.memo-card-snippet.memo-card-markdown p,
+.memo-card-snippet.memo-card-markdown blockquote,
+.memo-card-snippet.memo-card-markdown pre,
+.memo-card-snippet.memo-card-markdown h1,
+.memo-card-snippet.memo-card-markdown h2,
+.memo-card-snippet.memo-card-markdown h3,
+.memo-card-snippet.memo-card-markdown h4,
+.memo-card-snippet.memo-card-markdown h5,
+.memo-card-snippet.memo-card-markdown h6 {
+  margin: 0 0 0.3rem;
+  font-size: inherit;
+  line-height: 1.45;
+}
+
+.memo-card-snippet.memo-card-markdown h1,
+.memo-card-snippet.memo-card-markdown h2,
+.memo-card-snippet.memo-card-markdown h3,
+.memo-card-snippet.memo-card-markdown h4 {
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.memo-card-snippet.memo-card-markdown strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.memo-card-snippet.memo-card-markdown ul,
+.memo-card-snippet.memo-card-markdown ol {
+  margin: 0 0 0.3rem;
+  padding-left: 1.15rem;
+}
+
+.memo-card-snippet.memo-card-markdown ul.md-checklist {
+  list-style: none;
+  padding-left: 0;
+}
+
+.memo-card-snippet.memo-card-markdown li {
+  margin-bottom: 0.15rem;
+  line-height: 1.45;
+}
+
+.memo-card-snippet.memo-card-markdown .md-checkbox-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.memo-card-snippet.memo-card-markdown .md-checkbox-label input[type="checkbox"] {
+  pointer-events: none;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.memo-card-snippet.memo-card-markdown .md-spacer {
+  height: 0.25rem !important;
+}
+
+.memo-card-snippet.memo-card-markdown .md-inline-code {
+  font-size: 0.72rem;
+  padding: 0.05rem 0.25rem;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+}
+
+.memo-card-snippet.memo-card-markdown pre.code-block {
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+.memo-card-snippet.memo-card-markdown .md-image {
+  max-height: 96px;
+  object-fit: cover;
+  margin: 0.25rem 0 !important;
+}
+
+.notes-workspace-section {
+  width: 100%;
+  min-width: 0;
 }
 
 .memo-card-checklist-stats {

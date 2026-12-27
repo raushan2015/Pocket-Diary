@@ -185,17 +185,16 @@
           <div class="dashboard-hero-header">
             <div>
               <h1 class="dashboard-greeting-title" id="dashboard-greeting-title">Good Morning, Alex! ☀️</h1>
-              <p class="dashboard-greeting-subtitle">Here's your memo overview for today.</p>
+              <p class="dashboard-greeting-subtitle" data-i18n="dashboard.subGreeting">Here's your notes overview for today.</p>
             </div>
             <div class="dashboard-hero-right">
-              <button class="btn btn-primary" id="hero-new-memo-btn" type="button">+ New Memo</button>
               <div class="dashboard-date-badge" id="dashboard-date-badge">Wednesday, October 10, 2026</div>
             </div>
           </div>
 
           <!-- 4 KPI Metric Cards -->
           <div class="kpi-cards-grid">
-            <!-- 1. Total Memos -->
+            <!-- 1. Total Notes -->
             <div class="kpi-card total">
               <div class="kpi-icon-container">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -204,7 +203,7 @@
                 </svg>
               </div>
               <div class="kpi-data-container">
-                <span class="kpi-label">Total Memos</span>
+                <span class="kpi-label" data-i18n="dashboard.kpiTotal">Total Notes</span>
                 <span class="kpi-value" id="kpi-total">24</span>
               </div>
             </div>
@@ -251,22 +250,18 @@
             </div>
           </div>
 
-          <!-- Two-Column Grid: Recent Memos (Left) + Calendar & Reminders (Right) -->
+          <!-- Two-Column Grid: Notes Workspace (Left) + Calendar & Reminders (Right) -->
           <div class="dashboard-main-grid">
-            <!-- Left: Productivity Memos Workspace -->
-            <div class="surface-card" id="memos" style="padding: 1.25rem 1.5rem;">
+            <!-- Left: Productivity Notes Workspace (no outer card wrapper) -->
+            <div class="notes-workspace-section" id="memos">
               <div class="card-header-row" style="padding: 0 0 1rem 0;">
                 <div>
-                  <h3 class="card-title" id="memos-view-heading">All notes</h3>
-                  <span style="font-size: 0.75rem; color: var(--text-muted);" id="memos-count-indicator">Showing 0 memos</span>
+                  <h2 class="card-title" id="memos-view-heading">All notes</h2>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);" id="memos-count-indicator">Showing 0 notes</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
-                  <button class="btn btn-outline btn-sm" id="dashboard-refresh-btn" title="Refresh notes">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                    <span>Refresh</span>
-                  </button>
-                  <a href="#memos" class="card-link" id="recent-memos-view-all">View All &rarr;</a>
-                  <button class="btn btn-primary btn-sm" id="dashboard-new-memo-btn" type="button">+ New note</button>
+                  <a href="#memos" class="card-link" id="recent-memos-view-all" data-i18n="dashboard.viewAll">View all</a>
+                  <button class="btn btn-primary btn-sm" id="dashboard-new-memo-btn" type="button" data-i18n="dashboard.newNote">+ New note</button>
                 </div>
               </div>
 
@@ -447,7 +442,7 @@
                   </select>
 
                   <!-- Sort Order -->
-                  <select class="filter-select" id="sort-memos-select" aria-label="Sort Memos">
+                  <select class="filter-select" id="sort-memos-select" aria-label="Sort Notes">
                     <option value="sortOrder:asc" selected>Custom order</option>
                     <option value="updatedAt:desc">Recently updated</option>
                     <option value="createdAt:desc">Recently created</option>
@@ -473,12 +468,12 @@
                 </div>
               </div>
 
-              <!-- Memos Empty State -->
+              <!-- Notes Empty State -->
               <div id="memos-empty-state" style="display: none; padding: 3rem 1.5rem; text-align: center; color: var(--text-muted);">
                 <div style="font-size: 2.5rem; margin-bottom: 0.5rem;" id="empty-state-icon">📝</div>
-                <h4 style="font-size: 1rem; color: var(--text-primary); margin-bottom: 0.25rem;" id="empty-state-title">No memos found</h4>
-                <p style="font-size: 0.85rem; margin-bottom: 1.25rem;" id="empty-state-desc">Get started by creating your first memo or clearing current filters.</p>
-                <button class="btn btn-primary btn-sm" id="empty-state-action-btn">+ Create Memo</button>
+                <h3 style="font-size: 1rem; color: var(--text-primary); margin-bottom: 0.25rem;" id="empty-state-title" data-i18n="dashboard.emptyTitle">No notes found</h3>
+                <p style="font-size: 0.85rem; margin-bottom: 1.25rem;" id="empty-state-desc" data-i18n="dashboard.emptyDesc">Get started by creating your first note or clearing current filters.</p>
+                <button class="btn btn-primary btn-sm" id="empty-state-action-btn" data-i18n="dashboard.emptyAction">+ Create Note</button>
               </div>
 
               <!-- Container for grid items -->
@@ -527,7 +522,7 @@
                   <a href="#reminders" class="card-link">See All</a>
                 </div>
                 <div class="reminders-list" id="upcoming-reminders-list">
-                  <div class="reminders-empty-state">Sign in to see reminders from your memos.</div>
+                  <div class="reminders-empty-state" data-i18n="dashboard.noReminders">Sign in to see reminders from your notes.</div>
                 </div>
               </div>
             </div>

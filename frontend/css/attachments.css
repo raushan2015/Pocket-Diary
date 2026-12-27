@@ -1,4 +1,5 @@
-.editor-attachments-panel[hidden] { display: none !important; }
+.editor-attachments-panel[hidden],
+.editor-attachments-panel:empty { display: none !important; }
 .editor-attachments-panel { margin: 1rem 0; padding: 1rem; border: 1px solid var(--border-color, #e5e7eb); border-radius: 14px; background: var(--surface-card, rgba(128,128,128,.04)); }
 .attachments-heading { margin: 0 0 .75rem; font-size: .95rem; font-weight: 650; color: var(--text-primary, inherit); }
 .memo-attachment-item { display: grid; grid-template-columns: minmax(72px, 120px) minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .65rem 0; border-top: 1px solid var(--border-color, #e5e7eb); }

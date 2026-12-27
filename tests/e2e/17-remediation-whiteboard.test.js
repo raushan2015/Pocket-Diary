@@ -46,7 +46,8 @@ test('User Journey 17: Remediation — Whiteboard Uploads as Attachment (no base
       }
     });
 
-    // Draw several strokes on the whiteboard canvas
+    // Draw several strokes on the whiteboard canvas (Draw lives in the editor overflow menu)
+    await page.click('#editor-more-btn');
     await page.click('#editor-whiteboard-btn');
     await page.waitForSelector('#whiteboard-panel.active');
     const canvas = await page.$('#memo-whiteboard-canvas');

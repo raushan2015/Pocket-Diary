@@ -48,10 +48,10 @@ export function safeLinkUrl(rawUrl) {
 }
 
 /** Schemes allowed in rendered image src attributes. */
-export function safeImageUrl(rawUrl) {
+export function safeImageUrl(rawUrl, { allowRemote = true } = {}) {
   const url = cleanUrlPiece(rawUrl);
   if (!url) return null;
-  if (HTTP_URL.test(url)) return url;
+  if (HTTP_URL.test(url)) return allowRemote ? url : null;
   if (/^\/api\//i.test(url)) return url;
   if (/^blob:/i.test(url)) return url;
   if (DATA_IMAGE_URL.test(url)) return url;
@@ -104,7 +104,8 @@ function applyEmphasis(escaped) {
  * Later passes therefore never see, and can never mutate, the HTML inside a
  * token — the nested-regex XSS of the previous implementation is impossible.
  */
-function formatInline(text = '') {
+function formatInline(text = '', options = {}) {
+  const allowRemoteImages = options.allowRemoteImages !== false;
   // NUL bytes cannot survive here (stripped), so placeholders never collide
   // with user content.
   const src = String(text ?? '').replace(/\u0000/g, '');
@@ -120,8 +121,8 @@ function formatInline(text = '') {
 
   // 2. Images: ![alt](url) — attribute values are escaped at construction
   work = work.replace(/!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+[^)]*)?\)/g, (match, altText, imageUrl) => {
-    const safe = safeImageUrl(imageUrl);
-    if (!safe) return match; // keep unsupported URLs as visible plain text
+    const safe = safeImageUrl(imageUrl, { allowRemote: allowRemoteImages });
+    if (!safe) return match; // keep unsupported/blocked URLs as visible plain text
     return stash(
       `<img src="${escapeHtml(safe)}" alt="${escapeHtml(altText)}" title="${escapeHtml(altText || 'Attached Image')}" loading="lazy" decoding="async" class="md-image" style="max-width:100%;height:auto;border-radius:10px;margin:0.5rem 0;display:block;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.1);" />`
     );
@@ -172,7 +173,8 @@ function isSafeStyleValue(value) {
     && /^(?:[-a-zA-Z]+\s*:\s*[^;{}]*;?\s*)+$/i.test(value);
 }
 
-function sanitizeAttributeValue(tag, name, value) {
+function sanitizeAttributeValue(tag, name, value, options = {}) {
+  const allowRemoteImages = options.allowRemoteImages !== false;
   const n = name.toLowerCase();
   if (n === 'class') return value;
   if (n === 'style') return isSafeStyleValue(value) ? value : null;
@@ -183,7 +185,7 @@ function sanitizeAttributeValue(tag, name, value) {
     return null;
   }
   if (tag === 'IMG') {
-    if (n === 'src') return safeImageUrl(value) === value ? value : null;
+    if (n === 'src') return safeImageUrl(value, { allowRemote: allowRemoteImages }) === value ? value : null;
     if (['alt', 'title', 'loading', 'decoding'].includes(n)) return value;
     return null;
   }
@@ -202,7 +204,7 @@ function sanitizeAttributeValue(tag, name, value) {
  * No-ops in environments without DOMParser (e.g. Node unit tests) — the
  * renderer itself is already safe by construction.
  */
-export function sanitizeMarkdownHtml(html) {
+export function sanitizeMarkdownHtml(html, options = {}) {
   if (typeof DOMParser === 'undefined') return html;
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
   const root = doc.body.firstElementChild;
@@ -212,12 +214,16 @@ export function sanitizeMarkdownHtml(html) {
     for (const child of Array.from(el.children)) {
       if (ALLOWED_TAGS.has(child.tagName)) {
         for (const attr of Array.from(child.attributes)) {
-          const kept = sanitizeAttributeValue(child.tagName, attr.name, attr.value);
+          const kept = sanitizeAttributeValue(child.tagName, attr.name, attr.value, options);
           if (kept === null) {
             child.removeAttribute(attr.name);
           } else if (kept !== attr.value) {
             child.setAttribute(attr.name, kept);
           }
+        }
+        if (child.tagName === 'IMG' && !child.getAttribute('src')) {
+          child.remove();
+          continue;
         }
         sanitizeElement(child);
       } else {
@@ -239,9 +245,11 @@ export function sanitizeMarkdownHtml(html) {
 // ---------------------------------------------------------------------------
 
 /**
- * Parses markdown text into formatted, sanitized HTML
+ * Parses markdown text into formatted, sanitized HTML.
+ * Pass `{ allowRemoteImages: false }` for untrusted/AI-generated output so
+ * remote `http(s)` image URLs never trigger automatic browser requests.
  */
-export function renderMarkdown(markdownText = '') {
+export function renderMarkdown(markdownText = '', options = {}) {
   if (!markdownText) return '<p class="text-muted" style="color: var(--text-muted); font-style: italic;">No content provided.</p>';
 
   const lines = String(markdownText).split('\n');
@@ -307,7 +315,7 @@ export function renderMarkdown(markdownText = '') {
     if (headingMatch) {
       closeList();
       const level = headingMatch[1].length;
-      const content = formatInline(headingMatch[2]);
+      const content = formatInline(headingMatch[2], options);
       htmlLines.push(`<h${level} class="md-h${level}">${content}</h${level}>`);
       continue;
     }
@@ -315,7 +323,7 @@ export function renderMarkdown(markdownText = '') {
     // Blockquote: > text
     if (trimmed.startsWith('>')) {
       closeList();
-      const quoteText = formatInline(trimmed.replace(/^>\s?/, ''));
+      const quoteText = formatInline(trimmed.replace(/^>\s?/, ''), options);
       htmlLines.push(`<blockquote class="md-blockquote">${quoteText}</blockquote>`);
       continue;
     }
@@ -333,12 +341,13 @@ export function renderMarkdown(markdownText = '') {
         listType = 'ul';
       }
       const checked = checklistMatch[1].toLowerCase() === 'x';
-      const itemText = formatInline(checklistMatch[2]);
+      const itemText = formatInline(checklistMatch[2], options);
       const currentIdx = checklistCounter++;
+      const disabledAttr = options.disableCheckboxes ? ' disabled' : '';
       htmlLines.push(`
         <li class="md-checklist-item ${checked ? 'completed' : ''}">
           <label class="md-checkbox-label">
-            <input type="checkbox" class="md-interactive-checkbox" data-checklist-idx="${currentIdx}" ${checked ? 'checked' : ''}>
+            <input type="checkbox" class="md-interactive-checkbox" data-checklist-idx="${currentIdx}" ${checked ? 'checked' : ''}${disabledAttr}>
             <span>${itemText}</span>
           </label>
         </li>
@@ -358,7 +367,7 @@ export function renderMarkdown(markdownText = '') {
         inList = true;
         listType = 'ul';
       }
-      htmlLines.push(`<li>${formatInline(ulMatch[1])}</li>`);
+      htmlLines.push(`<li>${formatInline(ulMatch[1], options)}</li>`);
       continue;
     }
 
@@ -374,7 +383,7 @@ export function renderMarkdown(markdownText = '') {
         inList = true;
         listType = 'ol';
       }
-      htmlLines.push(`<li>${formatInline(olMatch[2])}</li>`);
+      htmlLines.push(`<li>${formatInline(olMatch[2], options)}</li>`);
       continue;
     }
 
@@ -382,7 +391,7 @@ export function renderMarkdown(markdownText = '') {
     closeList();
 
     // Regular Paragraph
-    htmlLines.push(`<p class="md-paragraph">${formatInline(trimmed)}</p>`);
+    htmlLines.push(`<p class="md-paragraph">${formatInline(trimmed, options)}</p>`);
   }
 
   if (inCodeBlock) {
@@ -394,7 +403,84 @@ export function renderMarkdown(markdownText = '') {
     htmlLines.push(`</${listType}>`);
   }
 
-  return sanitizeMarkdownHtml(htmlLines.join('\n'));
+  return sanitizeMarkdownHtml(htmlLines.join('\n'), options);
+}
+
+/** Render AI assistant replies with remote image loading disabled (prevents exfiltration). */
+export function renderAiMarkdown(markdownText = '') {
+  return renderMarkdown(markdownText, { allowRemoteImages: false });
+}
+
+/**
+ * Render a concise, sanitized Markdown preview for note cards.
+ * Preserves emphasis, headings, checklists, and multi-line lists without
+ * collapsing them into raw Markdown text, and keeps checkboxes read-only.
+ */
+export function renderCardMarkdown(markdownText = '', { maxLines = 8, maxChars = 320 } = {}) {
+  const raw = String(markdownText ?? '').trim();
+  if (!raw) return '';
+
+  const rawLines = raw.split(/\r?\n/);
+  const picked = [];
+  let charCount = 0;
+  let inFence = false;
+
+  for (const line of rawLines) {
+    if (picked.length >= maxLines || charCount >= maxChars) break;
+    const trimmed = line.trim();
+    if (!trimmed && picked.length === 0) continue;
+    if (trimmed.startsWith('```')) {
+      inFence = !inFence;
+    }
+    const remaining = maxChars - charCount;
+    const clipped = line.length > remaining ? `${line.slice(0, Math.max(0, remaining)).trimEnd()}…` : line;
+    picked.push(clipped);
+    charCount += clipped.length + 1;
+  }
+
+  if (inFence) {
+    picked.push('```');
+  }
+
+  return renderMarkdown(picked.join('\n'), { disableCheckboxes: true });
+}
+
+/**
+ * Convert Markdown into clean single-line plain text for compact list rows.
+ * Strips raw formatting tokens (**bold**, # headings, links) and joins lines
+ * with separators so list items stay legible instead of collapsing together.
+ */
+export function markdownToPlainText(markdownText = '', maxChars = 120) {
+  const raw = String(markdownText ?? '').trim();
+  if (!raw) return '';
+
+  const parts = [];
+  for (const rawLine of raw.split(/\r?\n/)) {
+    let line = rawLine.trim();
+    if (!line || /^```/.test(line) || /^(\-{3,}|\*{3,}|_{3,})$/.test(line)) continue;
+    line = line.replace(/^#{1,6}\s+/, '');
+    line = line.replace(/^>\s?/, '');
+    line = line.replace(/^[-*]\s+\[[xX]\]\s+/, '☑ ');
+    line = line.replace(/^[-*]\s+\[\s\]\s+/, '☐ ');
+    line = line.replace(/^[-*]\s+/, '• ');
+    line = line.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+    line = line.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+    line = line.replace(/\[\[([^\]]+)\]\]/g, '$1');
+    line = line.replace(/`([^`]+)`/g, '$1');
+    line = line.replace(/\*\*\*([^*\n]+)\*\*\*/g, '$1');
+    line = line.replace(/\*\*([^*\n]+)\*\*/g, '$1');
+    line = line.replace(/(?<![A-Za-z0-9_])___([^_\n]+)___(?![A-Za-z0-9_])/g, '$1');
+    line = line.replace(/(?<![A-Za-z0-9_])__([^_\n]+)__(?![A-Za-z0-9_])/g, '$1');
+    line = line.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1');
+    line = line.replace(/(?<![A-Za-z0-9_])_([^_\n]+)_(?![A-Za-z0-9_])/g, '$1');
+    line = line.replace(/~~([^~\n]+)~~/g, '$1');
+    line = line.replace(/\s+/g, ' ').trim();
+    if (line) parts.push(line);
+  }
+
+  const joined = parts.join(' · ');
+  if (joined.length <= maxChars) return joined;
+  return `${joined.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
 }
 
 /**

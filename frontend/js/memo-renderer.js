@@ -5,7 +5,7 @@
 
 import { api } from './api.js';
 import { state } from './state.js';
-import { escapeHtml } from './markdown.js';
+import { escapeHtml, renderCardMarkdown, markdownToPlainText } from './markdown.js';
 import { showToast, showConfirmDialog, triggerImagePicker } from './utils.js';
 import { navigateTo } from './navigation.js';
 import { refreshWorkspaceMemos, updateLoadMoreUi } from './workspace-data.js';
@@ -124,7 +124,7 @@ export function renderMemos(memoList, customHeading = null, bannerMessage = null
     headingEl.textContent = customHeading;
   }
   if (countEl) {
-    countEl.textContent = `Showing ${memoList.length} memo${memoList.length === 1 ? '' : 's'}`;
+    countEl.textContent = `Showing ${memoList.length} note${memoList.length === 1 ? '' : 's'}`;
   }
 
   if (activeFilterBanner && activeFilterText) {
@@ -173,14 +173,14 @@ export function renderMemos(memoList, customHeading = null, bannerMessage = null
 
       if (isTrash) {
         if (emptyTitle) emptyTitle.textContent = 'Trash is empty';
-        if (emptyDesc) emptyDesc.textContent = 'No deleted memos in this workspace.';
+        if (emptyDesc) emptyDesc.textContent = 'No deleted notes in this workspace.';
         if (emptyBtn) emptyBtn.style.display = 'none';
       } else {
-        if (emptyTitle) emptyTitle.textContent = 'No memos match your criteria';
-        if (emptyDesc) emptyDesc.textContent = 'Create a new memo or clear your filters to see more.';
+        if (emptyTitle) emptyTitle.textContent = 'No notes match your criteria';
+        if (emptyDesc) emptyDesc.textContent = 'Create a new note or clear your filters to see more.';
         if (emptyBtn) {
           emptyBtn.style.display = 'inline-flex';
-          emptyBtn.textContent = '+ Create Memo';
+          emptyBtn.textContent = '+ Create Note';
         }
       }
     }
@@ -232,10 +232,10 @@ export function renderCardGridView(memos, container, isTrash, skipPinnedGrouping
 
     const isSelected = isMemoSelected(memo.id);
 
-    const isChecklist = memo.noteType === 'checklist' || (Array.isArray(memo.checklistData) && memo.checklistData.length > 0);
-    const checklistHtml = isChecklist
-      ? renderCardChecklistHtml(memo)
-      : `<div class="memo-card-snippet">${escapeHtml((memo.snippet || memo.content || '').slice(0, 160))}</div>`;
+    const rawPreviewSource = memo.content || memo.snippet || '';
+    const cardMarkdownHtml = renderCardMarkdown(rawPreviewSource);
+    const previewHtml = renderCardChecklistHtml(memo)
+      || (cardMarkdownHtml ? `<div class="memo-card-snippet memo-card-markdown">${cardMarkdownHtml}</div>` : '<div class="memo-card-snippet"></div>');
 
     let attachmentsHtml = '';
     if (Array.isArray(memo.attachments) && memo.attachments.length > 0) {
@@ -292,7 +292,7 @@ export function renderCardGridView(memos, container, isTrash, skipPinnedGrouping
 
     return `
       <div class="memo-card memo-color-${memoColor} ${memoTheme} ${isPinned ? 'pinned' : ''} ${isSelected ? 'is-selected' : ''}" draggable="true" data-memo-id="${memo.id}">
-        <button class="keep-card-select-btn ${isSelected ? 'active' : ''}" data-action="select" data-id="${memo.id}" title="Select note" aria-label="Select note">
+        <button class="keep-card-select-btn ${isSelected ? 'active' : ''}" data-action="select" data-id="${memo.id}" title="Select note" aria-label="Select note" aria-pressed="${isSelected ? 'true' : 'false'}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </button>
         <div class="memo-card-header">
@@ -303,7 +303,7 @@ export function renderCardGridView(memos, container, isTrash, skipPinnedGrouping
         </div>
 
         ${attachmentsHtml}
-        ${checklistHtml}
+        ${previewHtml}
         ${linkPreviewsHtml}
 
         <div class="memo-card-chips-row" style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center; margin-top:0.4rem;">
@@ -372,6 +372,10 @@ export function renderListView(memos, container, isTrash, skipPinnedGrouping = f
     const isFavorite = !!memo.isFavorite;
     const isArchived = !!memo.isArchived;
 
+    const previewSource = memo.content || memo.snippet
+      || (Array.isArray(memo.checklistData) ? memo.checklistData.map((item) => item.text).join(' · ') : '');
+    const previewText = markdownToPlainText(previewSource, 110);
+
     return `
       <div class="memo-row-item" data-memo-id="${memo.id}">
         <div class="memo-row-main">
@@ -387,7 +391,7 @@ export function renderListView(memos, container, isTrash, skipPinnedGrouping = f
             <span class="memo-row-title">
               ${isPinned ? '📌 ' : ''}${escapeHtml(memo.title || 'Untitled')}
             </span>
-            <span class="memo-row-snippet">${escapeHtml((memo.snippet || memo.content || '').slice(0, 90))}</span>
+            <span class="memo-row-snippet">${escapeHtml(previewText)}</span>
           </div>
         </div>
 

@@ -814,6 +814,7 @@ async function runGenerationJob(
 
     const autoApprovedProposalIds: string[] = [];
     const autoSavedNotes: Array<{ id: string; title: string }> = [];
+    const grantRequests: Array<{ memoId: string; workspaceId: string; title: string }> = [];
     let round = 0;
 
     while (round <= MAX_TOOL_ROUNDS) {
@@ -956,7 +957,19 @@ async function runGenerationJob(
                     context.usedGrants.push(usedGrant);
                   }
                 },
-                emitUiEvent: (event, data) => publishEvent(liveJob, event, data),
+                emitUiEvent: (event, data) => {
+                  if (event === 'grant_request' && data && typeof data === 'object') {
+                    const req = data as { memoId?: string; workspaceId?: string; title?: string };
+                    if (req.memoId && req.workspaceId && !grantRequests.some((g) => g.memoId === req.memoId)) {
+                      grantRequests.push({
+                        memoId: req.memoId,
+                        workspaceId: req.workspaceId,
+                        title: req.title ?? '',
+                      });
+                    }
+                  }
+                  publishEvent(liveJob, event, data);
+                },
                 onNoteCreated: (memo) => {
                   autoSavedNotes.push(memo);
                 },
@@ -1116,6 +1129,7 @@ async function runGenerationJob(
         } : {}),
         ...(autoApprovedProposalIds.length > 0 ? { autoApprovedProposalIds } : {}),
         ...(autoSavedNotes.length > 0 ? { autoSavedNotes } : {}),
+        ...(grantRequests.length > 0 ? { grantRequests } : {}),
       };
       const pendingProposals = listPendingProposalsForConversation(dbCtx, job.conversation.id);
       if (pendingProposals.length > 0) {

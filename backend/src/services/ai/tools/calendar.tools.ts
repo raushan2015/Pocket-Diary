@@ -18,6 +18,7 @@ import { getNoteAiAccess, scanAndRedactSecrets } from '../privacy.service.js';
 import {
   WRITE_ROLES,
   emitWorkspaceChange,
+  findLiveNoteGrant,
   parseOptionalTimestamp,
   resolveTargetWorkspace,
   type ToolContext,
@@ -128,16 +129,23 @@ export async function executeGetCalendarSchedule(args: Record<string, unknown>, 
 
   const events = listed.memos
     .map((m) => {
-      const blocked = getNoteAiAccess(context.dbCtx, m.id, workspaceId) === 'blocked';
+      const aiAccess = getNoteAiAccess(context.dbCtx, m.id, workspaceId);
+      const blocked = aiAccess === 'blocked';
+      const hasGrant = !blocked && findLiveNoteGrant(m.id, null, context) !== null;
       const at = m.reminderTime ?? m.dueDate;
       return {
         memoId: m.id,
-        title: blocked ? '[Blocked Note]' : scanAndRedactSecrets(m.title || 'Untitled').text,
+        title: blocked
+          ? '[Blocked Note]'
+          : hasGrant
+            ? scanAndRedactSecrets(m.title || 'Untitled').text
+            : '[Protected Note — grant required]',
         dueDate: m.dueDate,
         dueDateIso: m.dueDate ? new Date(m.dueDate).toISOString() : null,
         reminderTime: m.reminderTime,
         reminderTimeIso: m.reminderTime ? new Date(m.reminderTime).toISOString() : null,
-        reminderLocation: blocked ? null : m.reminderLocation,
+        reminderLocation: hasGrant ? m.reminderLocation : null,
+        metadataWithheld: !hasGrant,
         priority: m.priority,
         status: m.status,
         sortAt: at ?? 0,

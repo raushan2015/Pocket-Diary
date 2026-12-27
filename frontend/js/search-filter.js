@@ -72,6 +72,39 @@ export function setupSearchInput() {
       }
     });
   }
+
+  const mobileSearchToggle = document.getElementById('mobile-search-toggle-btn');
+  const topNavbar = document.getElementById('top-navbar');
+  const searchContainer = document.getElementById('navbar-search-container');
+  if (mobileSearchToggle && topNavbar && !mobileSearchToggle.dataset.bound) {
+    mobileSearchToggle.dataset.bound = 'true';
+    const setMobileSearchOpen = (open) => {
+      topNavbar.classList.toggle('mobile-search-open', open);
+      mobileSearchToggle.setAttribute('aria-expanded', String(open));
+      if (open && searchInput) {
+        setTimeout(() => searchInput.focus(), 30);
+      }
+    };
+    mobileSearchToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMobileSearchOpen(!topNavbar.classList.contains('mobile-search-open'));
+    });
+    document.addEventListener('click', (event) => {
+      if (
+        topNavbar.classList.contains('mobile-search-open')
+        && !searchContainer?.contains(event.target)
+        && !mobileSearchToggle.contains(event.target)
+      ) {
+        setMobileSearchOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && topNavbar.classList.contains('mobile-search-open')) {
+        setMobileSearchOpen(false);
+        mobileSearchToggle.focus();
+      }
+    });
+  }
   if (!searchInput) return;
 
   searchInput.addEventListener('input', (e) => {
@@ -230,7 +263,7 @@ export async function filterAndRenderMemos() {
       filterHeading = `Folder: ${folder?.name || 'Unknown'}`;
       bannerText = `Filtered by Folder: ${folder?.name || 'Unknown'}`;
     } else if (filter.type === 'dashboard') {
-      filterHeading = 'Recent Memos';
+      filterHeading = 'Recent Notes';
       bannerText = '';
     } else if (filter.type === 'all' || filter.type === 'notes') {
       filterHeading = 'Notes';

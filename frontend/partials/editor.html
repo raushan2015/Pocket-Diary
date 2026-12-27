@@ -10,29 +10,39 @@
             <button class="editor-back-btn" id="editor-back-btn" title="Back to Dashboard">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
             </button>
-            <input type="text" class="editor-title-input" id="editor-title-input" value="Untitled Memo" placeholder="Untitled Memo" aria-label="Memo title">
+            <input type="text" class="editor-title-input" id="editor-title-input" value="Untitled Note" placeholder="Untitled Note" aria-label="Note title">
             <span class="badge badge-work" id="editor-workspace-badge">Work</span>
             <span class="editor-save-indicator" id="editor-save-indicator" role="status" aria-live="polite">Ready to save automatically</span>
           </div>
           <div class="editor-header-actions">
-            <button class="btn btn-outline btn-sm" id="editor-history-btn-top" type="button">History</button>
             <!-- AI privacy control for this note -->
             <button class="btn btn-outline btn-sm" id="editor-ai-privacy-btn" type="button" title="AI privacy" aria-label="AI privacy" data-i18n-title="ai.privacyTitle" data-i18n-aria-label="ai.privacyTitle">🔒 AI</button>
             <!-- Pin Button -->
-            <button class="btn btn-ghost btn-icon-only" id="editor-pin-btn" title="Toggle Pin" aria-label="Pin Memo">
+            <button class="btn btn-ghost btn-icon-only" id="editor-pin-btn" title="Toggle Pin" aria-label="Pin Note">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-2l-3-3V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v7l-3 3v2z"></path></svg>
             </button>
             <!-- Favorite Button -->
-            <button class="btn btn-ghost btn-icon-only" id="editor-fav-btn" title="Toggle Favorite" aria-label="Favorite Memo">
+            <button class="btn btn-ghost btn-icon-only" id="editor-fav-btn" title="Toggle Favorite" aria-label="Favorite Note">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </button>
-            <!-- Delete / Trash Button -->
-            <button class="btn btn-ghost btn-icon-only" id="editor-delete-btn" title="Move to Trash" aria-label="Delete Memo" style="color: var(--color-red);">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-            </button>
-            <button class="btn btn-outline btn-sm" id="editor-whiteboard-btn" type="button">Draw</button>
-            <button class="btn btn-outline btn-sm" id="editor-attach-btn" type="button">Image</button>
-            <button class="btn btn-outline btn-sm" id="editor-share-btn" type="button">Share</button>
+            <!-- Overflow menu for secondary note actions -->
+            <div class="editor-more-dropdown" id="editor-more-dropdown">
+              <button class="btn btn-ghost btn-icon-only" id="editor-more-btn" type="button" title="More actions" aria-label="More note actions" aria-haspopup="menu" aria-expanded="false" aria-controls="editor-more-menu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="5" r="1.5"></circle>
+                  <circle cx="12" cy="12" r="1.5"></circle>
+                  <circle cx="12" cy="19" r="1.5"></circle>
+                </svg>
+              </button>
+              <div class="editor-more-menu" id="editor-more-menu" role="menu" hidden>
+                <button class="editor-more-item" id="editor-history-btn-top" type="button" role="menuitem">Version History</button>
+                <button class="editor-more-item" id="editor-whiteboard-btn" type="button" role="menuitem">Draw / Whiteboard</button>
+                <button class="editor-more-item" id="editor-attach-btn" type="button" role="menuitem">Attach Image</button>
+                <button class="editor-more-item" id="editor-share-btn" type="button" role="menuitem">Share &amp; Export</button>
+                <hr class="editor-more-divider">
+                <button class="editor-more-item editor-more-item-danger" id="editor-delete-btn" type="button" role="menuitem">Move to Trash</button>
+              </div>
+            </div>
             <button class="btn btn-primary btn-sm" id="editor-save-btn" type="button" title="Save now. Notes also save automatically.">Save now</button>
           </div>
         </div>
@@ -84,15 +94,16 @@
             <div class="checklist-container" id="editor-checklist-container" style="display: none;"></div>
 
             <!-- Markdown Textarea Canvas -->
-            <textarea class="editor-textarea-canvas" id="editor-body-textarea" placeholder="Start typing your memo content here... (Markdown supported)"></textarea>
+            <textarea class="editor-textarea-canvas" id="editor-body-textarea" placeholder="Start typing your note content here... (Markdown supported)"></textarea>
             <div class="editor-backlinks" id="editor-backlinks" style="display: none;"></div>
+            <section id="editor-attachments-panel" class="editor-attachments-panel" aria-label="Attached images" hidden></section>
           </div>
 
           <!-- Live Markdown Preview Canvas -->
           <div class="editor-preview-canvas markdown-preview" id="editor-preview-canvas"></div>
 
-          <!-- Touch-friendly whiteboard canvas. The drawing is inserted into the memo as an image. -->
-          <section class="whiteboard-panel" id="whiteboard-panel" aria-label="Memo whiteboard">
+          <!-- Touch-friendly whiteboard canvas. The drawing is inserted into the note as an image. -->
+          <section class="whiteboard-panel" id="whiteboard-panel" aria-label="Note whiteboard">
             <div class="whiteboard-tools">
               <label for="whiteboard-color">Pen</label><input id="whiteboard-color" type="color" value="#222222" aria-label="Pen color">
               <label for="whiteboard-width">Width</label><input id="whiteboard-width" type="range" min="1" max="20" value="3" aria-label="Pen width">
@@ -102,10 +113,9 @@
               <button class="btn btn-ghost btn-sm" id="whiteboard-close-btn" type="button">Close</button>
             </div>
             <canvas id="memo-whiteboard-canvas" aria-label="Draw with touch or mouse"></canvas>
-            <p>Draw with your finger or mouse. Insert saves the drawing inside this memo.</p>
+            <p>Draw with your finger or mouse. Insert saves the drawing inside this note.</p>
           </section>
           <input type="file" id="memo-image-input" accept="image/*" multiple hidden>
-          <section id="editor-attachments-panel" class="editor-attachments-panel" aria-label="Attached images"></section>
 
           <!-- Mobile metadata tray. The desktop inspector is kept for wide screens. -->
           <div class="mobile-editor-metadata" id="mobile-editor-metadata">
@@ -126,10 +136,7 @@
 
           <!-- Right: Details Metadata Inspector -->
           <aside class="editor-details-inspector">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-              <h4 class="inspector-title">Details</h4>
-              <button type="button" class="btn btn-secondary btn-sm" id="editor-history-btn-side">History</button>
-            </div>
+            <h4 class="inspector-title">Details</h4>
 
             <div class="inspector-item">
               <label class="inspector-label" for="memo-category-select">Category</label>

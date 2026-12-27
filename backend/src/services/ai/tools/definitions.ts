@@ -242,7 +242,7 @@ export const BUILTIN_TOOLS: ToolDefinition[] = [
   },
   {
     name: 'manage_workspaces',
-    description: 'List/create/rename workspaces, check storage/members/activities, change member roles, or request destructive actions (leave, remove_member, transfer_ownership — these always require user UI confirmation).',
+    description: 'List/create/rename workspaces, check storage/members/activities, or request permission/destructive actions (change_role, leave, remove_member, transfer_ownership — these always require user UI confirmation).',
     parameters: {
       type: 'object',
       properties: {
@@ -259,7 +259,7 @@ export const BUILTIN_TOOLS: ToolDefinition[] = [
   },
   {
     name: 'manage_invites',
-    description: 'List, create, or revoke workspace invitations (owner/admin only).',
+    description: 'List or revoke workspace invitations, or request creating an invitation (owner/admin only; creating an invite always requires user UI confirmation).',
     parameters: {
       type: 'object',
       properties: {
